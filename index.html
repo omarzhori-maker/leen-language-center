@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -52,10 +51,37 @@
       font-size: 0.92rem;
     }
 
+    /* Auth Loading Splash */
+    #auth-loading {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      color: #fff;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid rgba(255, 255, 255, 0.22);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     /* Login Screen */
     #login-screen {
       min-height: 100vh;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
@@ -64,7 +90,7 @@
 
     .login-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       background: var(--surface);
       border-radius: 14px;
       padding: 2rem 1.75rem;
@@ -130,6 +156,7 @@
       color: #1e40af;
       font-size: 0.82rem;
       line-height: 1.55;
+      text-align: center;
     }
 
     .password-wrap {
@@ -286,6 +313,15 @@
     .sidebar-user-role {
       color: #93c5fd;
       font-size: 0.74rem;
+    }
+
+    .sync-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-left: 4px;
+      vertical-align: middle;
     }
 
     /* Main Content */
@@ -549,6 +585,12 @@
     .form-control:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .form-control:disabled {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      cursor: not-allowed;
     }
 
     .status-select {
@@ -1164,6 +1206,12 @@
   </style>
 </head>
 <body>
+  <!-- Initial Auth Check Splash -->
+  <div id="auth-loading">
+    <div class="spinner"></div>
+    <div style="font-size:1rem;font-weight:700;">جارٍ التحقق من الجلسة ومزامنة البيانات السحابية...</div>
+  </div>
+
   <!-- Login Screen -->
   <div id="login-screen">
     <div class="login-card">
@@ -1175,15 +1223,15 @@
           </svg>
         </div>
         <div class="login-school-name" id="login-school-name">المدرسة النموذجية</div>
-        <div class="login-subtitle">تسجيل الدخول إلى نظام الإدارة المدرسية</div>
+        <div class="login-subtitle">تسجيل الدخول السحابي إلى نظام الإدارة المدرسية</div>
       </div>
 
       <div id="login-error" class="login-alert"></div>
 
       <form id="login-form" onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:0.9rem;">
         <div class="form-group">
-          <label class="form-label" for="login-username">اسم المستخدم</label>
-          <input type="text" id="login-username" class="form-control" autocomplete="username" required placeholder="أدخل اسم المستخدم" />
+          <label class="form-label" for="login-username">اسم المستخدم أو البريد الإلكتروني</label>
+          <input type="text" id="login-username" class="form-control" dir="ltr" autocomplete="username" required placeholder="admin أو user@example.com" />
         </div>
 
         <div class="form-group">
@@ -1199,13 +1247,18 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;padding:0.65rem;margin-top:0.25rem;">
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;padding:0.65rem;margin-top:0.25rem;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
           دخول إلى النظام
         </button>
       </form>
 
-      <div id="login-default-hint" class="login-hint" style="display:none;"></div>
+      <div class="login-hint">
+        هل تستخدم النظام على قاعدة بيانات جديدة لأول مرة؟<br>
+        <button type="button" class="btn btn-sm btn-soft-primary" style="margin-top:0.45rem;" onclick="openFirstAdminSetupModal()">
+          تأسيس حساب مدير النظام الأول
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1312,7 +1365,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
         </div>
-        <div>الحفظ التلقائي: <span style="color:#4ade80;font-weight:700;">مُفعّل (أوفلاين)</span></div>
+        <div id="sync-status-line">
+          <span class="sync-dot" id="sync-status-dot" style="background:#4ade80;"></span>
+          <span id="sync-status-text" style="color:#4ade80;font-weight:700;">المزامنة السحابية: مُفعّلة (مع دعم الأوفلاين)</span>
+        </div>
         <button class="btn btn-sm btn-primary" id="sidebar-quick-backup" style="width:100%;" onclick="exportBackupJSON()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           نسخة احتياطية سريعة
@@ -1378,156 +1434,107 @@
   <!-- Print Area (Hidden on screen, visible on print) -->
   <div id="print-container"></div>
 
-  <script>
-    // =========================================================================
-    // 0. Offline Security, SHA-256 Hashing & Role Permissions
-    // =========================================================================
-    const STORAGE_KEY = 'school_management_system_v1';
-    const SESSION_KEY = 'school_management_session_v1';
+  <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      updatePassword,
+      reauthenticateWithCredential,
+      EmailAuthProvider,
+      sendPasswordResetEmail
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+    import {
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      memoryLocalCache,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      writeBatch,
+      deleteField
+    } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
+    // =========================================================================
+    // 0. Firebase Initialization & Offline Persistence
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBOuz3j6kWVOPCU2tKjUaJBAV0EUe1MVq8",
+      authDomain: "leen-language-center.firebaseapp.com",
+      projectId: "leen-language-center",
+      storageBucket: "leen-language-center.firebasestorage.app",
+      messagingSenderId: "449326694962",
+      appId: "1:449326694962:web:d4f4dedab05940ca27f22b",
+      measurementId: "G-5NQW7C8NHE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try {
+      getAnalytics(app);
+    } catch (e) {
+      console.warn('Analytics skipped:', e);
+    }
+
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch (e) {
+      console.warn('Persistent cache unavailable, falling back to memory cache:', e);
+      db = initializeFirestore(app, { localCache: memoryLocalCache() });
+    }
+
+    const auth = getAuth(app);
+    const VIRTUAL_EMAIL_DOMAIN = 'leen-school.local';
+
+    // =========================================================================
+    // 1. Role Permissions & Auth Helpers
+    // =========================================================================
     const ROLE_DEFINITIONS = {
       admin: {
         label: 'مدير نظام',
         badgeClass: 'badge-primary',
         description: 'صلاحية كاملة على جميع الصفحات والإعدادات وإدارة المستخدمين والنسخ الاحتياطي',
         pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'fees', 'reports', 'users', 'settings'],
-        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary', 'fees_report']
+        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary', 'fees_report'],
+        collections: ['settings', 'users', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations', 'payments']
       },
       affairs: {
         label: 'شؤون طلاب',
         badgeClass: 'badge-info',
         description: 'إدارة الصفوف والمواد والخطة الدراسية والطلاب والحضور والدرجات والتقييمات والتقارير الأكاديمية',
         pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
-        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary']
+        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
+        collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
       teacher: {
         label: 'مدرس',
         badgeClass: 'badge-success',
         description: 'الخطة الدراسية، الطلاب، الحضور، الدرجات والاختبارات، التقييمات والواتساب، والتقارير الأكاديمية',
         pages: ['dashboard', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
-        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary']
+        reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
+        collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
       accountant: {
         label: 'محاسب',
         badgeClass: 'badge-warning',
         description: 'إدارة أقساط الطلاب والمدفوعات والتقارير المالية',
         pages: ['dashboard', 'fees', 'reports'],
-        reportTypes: ['fees_report']
+        reportTypes: ['fees_report'],
+        collections: ['settings', 'classes', 'subjects', 'students', 'payments']
       }
     };
-
-    const SHA256_K = [
-      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-    ];
-
-    function utf8ToBytes(str) {
-      if (typeof TextEncoder !== 'undefined') {
-        return new TextEncoder().encode(String(str));
-      }
-      const utf8 = unescape(encodeURIComponent(String(str)));
-      const bytes = new Uint8Array(utf8.length);
-      for (let i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
-      return bytes;
-    }
-
-    function sha256Hex(message) {
-      const msgBytes = utf8ToBytes(message);
-      const bitLen = msgBytes.length * 8;
-      const paddedLen = Math.ceil((msgBytes.length + 9) / 64) * 64;
-      const padded = new Uint8Array(paddedLen);
-      padded.set(msgBytes);
-      padded[msgBytes.length] = 0x80;
-
-      const view = new DataView(padded.buffer);
-      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
-      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
-
-      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
-      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
-
-      const w = new Int32Array(64);
-      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
-
-      for (let offset = 0; offset < paddedLen; offset += 64) {
-        for (let i = 0; i < 16; i++) {
-          w[i] = view.getInt32(offset + i * 4, false);
-        }
-        for (let i = 16; i < 64; i++) {
-          const s0 = rotr(7, w[i - 15]) ^ rotr(18, w[i - 15]) ^ (w[i - 15] >>> 3);
-          const s1 = rotr(17, w[i - 2]) ^ rotr(19, w[i - 2]) ^ (w[i - 2] >>> 10);
-          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
-        }
-
-        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
-
-        for (let i = 0; i < 64; i++) {
-          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
-          const ch = (e & f) ^ (~e & g);
-          const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
-          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
-          const maj = (a & b) ^ (a & c) ^ (b & c);
-          const temp2 = (S0 + maj) | 0;
-
-          h = g;
-          g = f;
-          f = e;
-          e = (d + temp1) | 0;
-          d = c;
-          c = b;
-          b = a;
-          a = (temp1 + temp2) | 0;
-        }
-
-        h0 = (h0 + a) | 0;
-        h1 = (h1 + b) | 0;
-        h2 = (h2 + c) | 0;
-        h3 = (h3 + d) | 0;
-        h4 = (h4 + e) | 0;
-        h5 = (h5 + f) | 0;
-        h6 = (h6 + g) | 0;
-        h7 = (h7 + h) | 0;
-      }
-
-      return [h0, h1, h2, h3, h4, h5, h6, h7]
-        .map(v => (v >>> 0).toString(16).padStart(8, '0'))
-        .join('');
-    }
-
-    function generateSalt() {
-      return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
-    }
-
-    function hashPassword(password, salt) {
-      return sha256Hex(`${salt}:${password}`);
-    }
-
-    function verifyUserPassword(user, plainPassword) {
-      if (!user || !user.passwordHash || !user.passwordSalt) return false;
-      return hashPassword(plainPassword, user.passwordSalt) === user.passwordHash;
-    }
-
-    function createDefaultAdminUser() {
-      const salt = generateSalt();
-      return {
-        id: 'usr_admin_default',
-        fullName: 'مدير النظام',
-        username: 'admin',
-        role: 'admin',
-        status: 'active',
-        passwordSalt: salt,
-        passwordHash: hashPassword('123456', salt),
-        isDefaultPassword: true,
-        createdAt: new Date().toISOString(),
-        lastLoginAt: ''
-      };
-    }
 
     function getRoleLabel(role) {
       return (ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.teacher).label;
@@ -1537,8 +1544,45 @@
       return (ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.teacher).badgeClass;
     }
 
+    function usernameToAuthEmail(input) {
+      const clean = String(input || '').trim().toLowerCase();
+      if (!clean) return '';
+      if (clean.includes('@')) return clean;
+      return `${clean}@${VIRTUAL_EMAIL_DOMAIN}`;
+    }
+
+    function isVirtualEmail(email) {
+      return String(email || '').toLowerCase().endsWith(`@${VIRTUAL_EMAIL_DOMAIN}`);
+    }
+
+    function mapFirebaseAuthError(err) {
+      const code = err?.code || '';
+      switch (code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+        case 'auth/too-many-requests':
+          return 'تم حظر المحاولات مؤقتاً لكثرة الطلبات. يرجى الانتظار قليلاً.';
+        case 'auth/network-request-failed':
+          return 'تعذر الاتصال بخدمة المصادقة. تأكد من اتصال الإنترنت.';
+        case 'auth/email-already-in-use':
+          return 'اسم المستخدم أو البريد الإلكتروني مستخدم بالفعل في نظام المصادقة.';
+        case 'auth/weak-password':
+          return 'كلمة المرور ضعيفة جداً (يجب أن تكون 6 أحرف على الأقل).';
+        case 'auth/invalid-email':
+          return 'صيغة اسم المستخدم أو البريد الإلكتروني غير صالحة.';
+        case 'auth/requires-recent-login':
+          return 'يرجى تسجيل الخروج والدخول مجدداً قبل تغيير كلمة المرور.';
+        case 'permission-denied':
+          return 'ليس لديك صلاحية لتنفيذ هذه العملية في قاعدة البيانات.';
+        default:
+          return err?.message || 'حدث خطأ غير متوقع في الاتصال بالخادم.';
+      }
+    }
+
     // =========================================================================
-    // 1. State & Storage Management
+    // 2. State, Normalization & Firestore Real-Time Sync
     // =========================================================================
     function createDefaultExams(maxScore = 25) {
       const m = Math.max(1, Number(maxScore) || 25);
@@ -1550,15 +1594,19 @@
       ];
     }
 
+    function createDefaultSettings() {
+      return {
+        schoolName: 'المدرسة النموذجية الحديثة',
+        academicYear: '2026 - 2027',
+        currency: 'ل.س',
+        whatsappCountryCode: '963'
+      };
+    }
+
     function createDefaultData() {
       return {
-        settings: {
-          schoolName: 'المدرسة النموذجية الحديثة',
-          academicYear: '2026 - 2027',
-          currency: 'ل.س',
-          whatsappCountryCode: '963'
-        },
-        users: [createDefaultAdminUser()],
+        settings: createDefaultSettings(),
+        users: [],
         classes: [],
         subjects: [],
         studyPlans: [],
@@ -1625,10 +1673,16 @@
       const students = Array.isArray(raw.students)
         ? raw.students.map(st => {
             const normalized = {
-              ...st,
+              id: st.id || uid('st'),
+              code: st.code ? String(st.code) : '',
+              name: String(st.name || '').trim() || 'طالب',
+              phone: st.phone ? String(st.phone) : '',
+              classId: st.classId ? String(st.classId) : '',
+              sectionId: st.sectionId ? String(st.sectionId) : '',
               discountType: st.discountType === 'percent' ? 'percent' : 'fixed',
               discountValue: Math.max(0, Number(st.discountValue) || 0),
-              discountNote: st.discountNote ? String(st.discountNote) : ''
+              discountNote: st.discountNote ? String(st.discountNote) : '',
+              totalFee: Math.max(0, Number(st.totalFee) || 0)
             };
             if (Array.isArray(st.subjectIds)) {
               normalized.subjectIds = [...st.subjectIds];
@@ -1676,60 +1730,48 @@
           }))
         : [];
 
-      let users = [];
-      if (Array.isArray(raw.users)) {
-        users = raw.users
-          .filter(u => u && typeof u === 'object' && String(u.username || '').trim())
-          .map(u => {
-            let salt = u.passwordSalt ? String(u.passwordSalt) : '';
-            let hash = u.passwordHash ? String(u.passwordHash) : '';
-            if (!hash && u.password) {
-              salt = salt || generateSalt();
-              hash = hashPassword(String(u.password), salt);
-            }
-            if (!hash) {
-              salt = salt || generateSalt();
-              hash = hashPassword('123456', salt);
-            }
-            return {
-              id: u.id ? String(u.id) : uid('usr'),
-              fullName: String(u.fullName || '').trim() || String(u.username).trim(),
-              username: String(u.username).trim(),
-              role: ROLE_DEFINITIONS[u.role] ? u.role : 'teacher',
-              status: u.status === 'disabled' ? 'disabled' : 'active',
-              passwordSalt: salt,
-              passwordHash: hash,
-              isDefaultPassword: Boolean(u.isDefaultPassword),
-              createdAt: u.createdAt ? String(u.createdAt) : new Date().toISOString(),
-              lastLoginAt: u.lastLoginAt ? String(u.lastLoginAt) : ''
-            };
-          });
-      }
+      const classes = Array.isArray(raw.classes)
+        ? raw.classes.map(c => ({
+            id: c.id || uid('cls'),
+            name: String(c.name || '').trim() || 'صف',
+            sections: Array.isArray(c.sections) ? c.sections.map(sec => ({ id: sec.id || uid('sec'), name: String(sec.name || '') })) : []
+          }))
+        : [];
 
-      if (users.length === 0) {
-        users = [createDefaultAdminUser()];
-      }
+      const payments = Array.isArray(raw.payments)
+        ? raw.payments.map(p => ({
+            id: p.id || uid('pay'),
+            studentId: p.studentId ? String(p.studentId) : '',
+            amount: Math.max(0, Number(p.amount) || 0),
+            date: p.date ? String(p.date) : todayISO(),
+            note: p.note ? String(p.note) : ''
+          }))
+        : [];
 
       const mergedSettings = { ...def.settings, ...(raw.settings || {}) };
       if (!mergedSettings.whatsappCountryCode) mergedSettings.whatsappCountryCode = '963';
 
       return {
         settings: mergedSettings,
-        users,
-        classes: Array.isArray(raw.classes) ? raw.classes : [],
+        users: Array.isArray(raw.users) ? raw.users : [],
+        classes,
         subjects,
         studyPlans,
         students,
         attendance: raw.attendance && typeof raw.attendance === 'object' ? raw.attendance : {},
         grades: normalizedGrades,
         evaluations,
-        payments: Array.isArray(raw.payments) ? raw.payments : []
+        payments
       };
     }
 
-    let appData = loadData();
+    let appData = createDefaultData();
     let currentUser = null;
     let currentPage = 'dashboard';
+    let activeUnsubs = [];
+    let isBootstrappingAuth = false;
+    let pendingModalSubmit = false;
+    const gradeDebounceTimers = new Map();
 
     const uiState = {
       subjectClassId: '',
@@ -1775,44 +1817,297 @@
       rows: []
     };
 
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          const def = createDefaultData();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
-          return def;
-        }
-        const parsed = JSON.parse(raw);
-        const normalized = normalizeAppData(parsed);
-        if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-        }
-        return normalized;
-      } catch (e) {
-        console.error('Failed to load localStorage:', e);
-        return createDefaultData();
+    function updateSyncStatusIndicator(fromCache = false) {
+      const dot = document.getElementById('sync-status-dot');
+      const txt = document.getElementById('sync-status-text');
+      if (!dot || !txt) return;
+      if (!navigator.onLine) {
+        dot.style.background = '#fbbf24';
+        txt.style.color = '#fbbf24';
+        txt.textContent = 'وضع الأوفلاين: حفظ محلي مؤقت';
+      } else if (fromCache) {
+        dot.style.background = '#60a5fa';
+        txt.style.color = '#93c5fd';
+        txt.textContent = 'المزامنة السحابية: بيانات مخزنة محلياً';
+      } else {
+        dot.style.background = '#4ade80';
+        txt.style.color = '#4ade80';
+        txt.textContent = 'المزامنة السحابية: مُفعّلة (مع دعم الأوفلاين)';
       }
     }
 
-    function saveData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-        updateHeaderBrand();
-      } catch (e) {
-        showToast('تعذر الحفظ في المتصفح: قد تكون المساحة ممتلئة', 'error');
+    window.addEventListener('online', () => updateSyncStatusIndicator(false));
+    window.addEventListener('offline', () => updateSyncStatusIndicator(true));
+
+    function clearFirestoreListeners() {
+      activeUnsubs.forEach(unsub => {
+        try { unsub(); } catch (e) {}
+      });
+      activeUnsubs = [];
+    }
+
+    async function commitBatchOps(ops) {
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+        const chunk = ops.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach(op => {
+          if (op.type === 'set') {
+            batch.set(op.ref, op.data, op.options || {});
+          } else if (op.type === 'update') {
+            batch.update(op.ref, op.data);
+          } else if (op.type === 'delete') {
+            batch.delete(op.ref);
+          }
+        });
+        await batch.commit();
       }
     }
 
+    function safeRerenderAfterSnapshot(sourceCol) {
+      if (!currentUser) return;
+      updateHeaderBrand();
+
+      const activeEl = document.activeElement;
+      const inMain = activeEl && document.getElementById('main-content')?.contains(activeEl);
+
+      if (inMain && sourceCol === 'grades' && activeEl.classList.contains('grade-input')) {
+        return;
+      }
+
+      if (inMain && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
+        if (currentPage === 'students') { renderStudentsTableOnly(); return; }
+        if (currentPage === 'study-plan') { renderStudyPlanTableOnly(); return; }
+        if (currentPage === 'fees') { renderFeesTableOnly(); return; }
+        if (currentPage === 'users') { renderUsersTableOnly(); return; }
+        if (currentPage === 'evaluations') { return; }
+      }
+
+      renderCurrentPage();
+    }
+
+    function subscribeToAuthorizedCollections(role) {
+      clearFirestoreListeners();
+      const roleDef = ROLE_DEFINITIONS[role] || ROLE_DEFINITIONS.teacher;
+      const allowedCols = new Set(roleDef.collections);
+
+      const handleSnapshotError = (colName) => (err) => {
+        console.error(`Snapshot error on ${colName}:`, err);
+        if (err?.code === 'permission-denied') {
+          showToast(`تعذر قراءة بيانات (${colName}): صلاحيات غير كافية`, 'warning');
+        }
+      };
+
+      const requiredInitialLoads = [];
+      const markInitialDone = (key, resolver) => {
+        if (!key.done) {
+          key.done = true;
+          resolver();
+        }
+      };
+
+      if (allowedCols.has('settings')) {
+        const gate = { done: false };
+        let resFn;
+        requiredInitialLoads.push(new Promise(r => { resFn = r; }));
+        const unsub = onSnapshot(doc(db, 'settings', 'general'), (snap) => {
+          if (snap.exists()) {
+            appData.settings = { ...createDefaultSettings(), ...snap.data() };
+          }
+          updateSyncStatusIndicator(snap.metadata.fromCache);
+          markInitialDone(gate, resFn);
+          if (currentUser) safeRerenderAfterSnapshot('settings');
+        }, (err) => {
+          markInitialDone(gate, resFn);
+          handleSnapshotError('settings')(err);
+        });
+        activeUnsubs.push(unsub);
+      }
+
+      if (allowedCols.has('users')) {
+        const gate = { done: false };
+        let resFn;
+        requiredInitialLoads.push(new Promise(r => { resFn = r; }));
+        const unsub = onSnapshot(collection(db, 'users'), (snap) => {
+          appData.users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const me = appData.users.find(u => u.id === auth.currentUser?.uid);
+          if (me) {
+            currentUser = me;
+            if (me.status !== 'active') {
+              showToast('تم تعطيل حسابك من قبل الإدارة', 'error');
+              logout(true);
+              return;
+            }
+          }
+          markInitialDone(gate, resFn);
+          if (currentUser) safeRerenderAfterSnapshot('users');
+        }, (err) => {
+          markInitialDone(gate, resFn);
+          handleSnapshotError('users')(err);
+        });
+        activeUnsubs.push(unsub);
+      } else if (auth.currentUser) {
+        const unsubSelf = onSnapshot(doc(db, 'users', auth.currentUser.uid), (snap) => {
+          if (!snap.exists()) {
+            logout(true);
+            return;
+          }
+          const profile = { id: snap.id, ...snap.data() };
+          currentUser = profile;
+          if (profile.status !== 'active') {
+            showToast('تم تعطيل حسابك من قبل الإدارة', 'error');
+            logout(true);
+            return;
+          }
+          applyRolePermissionsUI();
+        });
+        activeUnsubs.push(unsubSelf);
+      }
+
+      const subscribeSimpleList = (colName, targetKey) => {
+        if (!allowedCols.has(colName)) return;
+        const gate = { done: false };
+        let resFn;
+        requiredInitialLoads.push(new Promise(r => { resFn = r; }));
+        const unsub = onSnapshot(collection(db, colName), (snap) => {
+          appData[targetKey] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          updateSyncStatusIndicator(snap.metadata.fromCache);
+          markInitialDone(gate, resFn);
+          if (currentUser) safeRerenderAfterSnapshot(colName);
+        }, (err) => {
+          markInitialDone(gate, resFn);
+          handleSnapshotError(colName)(err);
+        });
+        activeUnsubs.push(unsub);
+      };
+
+      subscribeSimpleList('classes', 'classes');
+      subscribeSimpleList('subjects', 'subjects');
+      subscribeSimpleList('studyPlans', 'studyPlans');
+      subscribeSimpleList('students', 'students');
+      subscribeSimpleList('evaluations', 'evaluations');
+      subscribeSimpleList('payments', 'payments');
+
+      if (allowedCols.has('attendance')) {
+        const gate = { done: false };
+        let resFn;
+        requiredInitialLoads.push(new Promise(r => { resFn = r; }));
+        const unsub = onSnapshot(collection(db, 'attendance'), (snap) => {
+          const attMap = {};
+          snap.docs.forEach(d => {
+            const data = d.data() || {};
+            attMap[d.id] = (data.records && typeof data.records === 'object') ? { ...data.records } : {};
+          });
+          appData.attendance = attMap;
+          markInitialDone(gate, resFn);
+          if (currentUser) safeRerenderAfterSnapshot('attendance');
+        }, (err) => {
+          markInitialDone(gate, resFn);
+          handleSnapshotError('attendance')(err);
+        });
+        activeUnsubs.push(unsub);
+      }
+
+      if (allowedCols.has('grades')) {
+        const gate = { done: false };
+        let resFn;
+        requiredInitialLoads.push(new Promise(r => { resFn = r; }));
+        const unsub = onSnapshot(collection(db, 'grades'), (snap) => {
+          const gMap = {};
+          snap.docs.forEach(d => {
+            const data = d.data() || {};
+            gMap[d.id] = (data.subjects && typeof data.subjects === 'object') ? { ...data.subjects } : {};
+          });
+          appData.grades = gMap;
+          markInitialDone(gate, resFn);
+          if (currentUser) safeRerenderAfterSnapshot('grades');
+        }, (err) => {
+          markInitialDone(gate, resFn);
+          handleSnapshotError('grades')(err);
+        });
+        activeUnsubs.push(unsub);
+      }
+
+      return Promise.all(requiredInitialLoads);
+    }
+
     // =========================================================================
-    // 1.5 Auth & Session Management
+    // 3. Firebase Auth State Listener, Login, First-Time Setup & Password
     // =========================================================================
+    onAuthStateChanged(auth, async (fbUser) => {
+      if (isBootstrappingAuth) return;
+
+      const splash = document.getElementById('auth-loading');
+      if (!fbUser) {
+        clearFirestoreListeners();
+        currentUser = null;
+        appData = createDefaultData();
+        if (splash) splash.style.display = 'none';
+        renderLoginScreen();
+        return;
+      }
+
+      try {
+        const userRef = doc(db, 'users', fbUser.uid);
+        let userSnap = await getDoc(userRef);
+
+        // If the first admin user was created directly in Firebase Console Auth,
+        // auto-bootstrap their admin Firestore profile if settings/bootstrapped doesn't exist yet.
+        if (!userSnap.exists()) {
+          const bootRef = doc(db, 'settings', 'bootstrapped');
+          const bootSnap = await getDoc(bootRef);
+          if (!bootSnap.exists()) {
+            const uname = (fbUser.email || 'admin').split('@')[0];
+            const batch = writeBatch(db);
+            batch.set(userRef, {
+              fullName: fbUser.displayName || 'مدير النظام',
+              username: uname,
+              email: fbUser.email || '',
+              role: 'admin',
+              status: 'active',
+              isDefaultPassword: false,
+              createdAt: new Date().toISOString(),
+              lastLoginAt: nowDateTimeLabel()
+            });
+            batch.set(bootRef, { initialized: true, initializedAt: new Date().toISOString(), adminUid: fbUser.uid });
+            batch.set(doc(db, 'settings', 'general'), createDefaultSettings(), { merge: true });
+            await batch.commit();
+            userSnap = await getDoc(userRef);
+          }
+        }
+
+        if (!userSnap.exists()) {
+          await signOut(auth);
+          if (splash) splash.style.display = 'none';
+          renderLoginScreen('حسابك غير مسجل في قاعدة بيانات المدرسة. يرجى مراجعة مدير النظام.');
+          return;
+        }
+
+        const profile = { id: userSnap.id, ...userSnap.data() };
+        if (profile.status !== 'active') {
+          await signOut(auth);
+          if (splash) splash.style.display = 'none';
+          renderLoginScreen('هذا الحساب معطل حالياً. يرجى مراجعة مدير النظام.');
+          return;
+        }
+
+        currentUser = profile;
+        await updateDoc(userRef, { lastLoginAt: nowDateTimeLabel() }).catch(() => {});
+
+        await subscribeToAuthorizedCollections(profile.role);
+
+        if (splash) splash.style.display = 'none';
+        showAppScreen();
+      } catch (err) {
+        console.error('Auth verification error:', err);
+        await signOut(auth).catch(() => {});
+        if (splash) splash.style.display = 'none';
+        renderLoginScreen(mapFirebaseAuthError(err));
+      }
+    });
+
     function getCurrentUser() {
-      if (!currentUser) return null;
-      const fresh = appData.users.find(u => u.id === currentUser.id);
-      if (!fresh || fresh.status !== 'active') return null;
-      currentUser = fresh;
-      return currentUser;
+      return currentUser && currentUser.status === 'active' ? currentUser : null;
     }
 
     function hasPageAccess(page) {
@@ -1836,27 +2131,18 @@
       return def.pages[0] || 'dashboard';
     }
 
-    function renderLoginScreen() {
+    function renderLoginScreen(errorMsg = '') {
       document.getElementById('login-screen').style.display = 'flex';
       document.getElementById('app').style.display = 'none';
       document.getElementById('login-school-name').textContent = appData.settings.schoolName || 'المدرسة النموذجية';
       const errEl = document.getElementById('login-error');
-      errEl.classList.remove('show');
-      errEl.textContent = '';
-
-      const defaultAdmin = appData.users.find(u => u.username.toLowerCase() === 'admin' && u.status === 'active' && u.isDefaultPassword);
-      const hintEl = document.getElementById('login-default-hint');
-      if (defaultAdmin) {
-        hintEl.style.display = 'block';
-        hintEl.innerHTML = `
-          <strong>دخول لأول مرة (حساب المدير الافتراضي):</strong><br>
-          اسم المستخدم: <strong dir="ltr">admin</strong> — كلمة المرور: <strong dir="ltr">123456</strong><br>
-          <span style="font-size:0.76rem;">يُنصح بتغيير كلمة المرور فور تسجيل الدخول من زر "كلمة المرور" أعلى الشاشة.</span>
-        `;
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.classList.add('show');
       } else {
-        hintEl.style.display = 'none';
+        errEl.classList.remove('show');
+        errEl.textContent = '';
       }
-
       setTimeout(() => document.getElementById('login-username')?.focus(), 50);
     }
 
@@ -1901,73 +2187,162 @@
       if (backupBtn) backupBtn.style.display = hasPageAccess('settings') ? '' : 'none';
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
-      const username = (document.getElementById('login-username').value || '').trim();
+      const rawUser = (document.getElementById('login-username').value || '').trim();
       const password = document.getElementById('login-password').value || '';
       const errEl = document.getElementById('login-error');
+      const submitBtn = document.getElementById('login-submit-btn');
 
       errEl.classList.remove('show');
       errEl.textContent = '';
 
-      if (!username || !password) {
+      if (!rawUser || !password) {
         errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور.';
         errEl.classList.add('show');
         return;
       }
 
-      const user = appData.users.find(u => u.username.toLowerCase() === username.toLowerCase());
-      if (!user || !verifyUserPassword(user, password)) {
-        errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
-        errEl.classList.add('show');
-        return;
-      }
-
-      if (user.status !== 'active') {
-        errEl.textContent = 'هذا الحساب معطل حالياً. يرجى مراجعة مدير النظام.';
-        errEl.classList.add('show');
-        return;
-      }
-
-      user.lastLoginAt = nowDateTimeLabel();
-      currentUser = user;
-      saveData();
+      const authEmail = usernameToAuthEmail(rawUser);
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'جارٍ تسجيل الدخول...';
 
       try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify({ userId: user.id, loginAt: user.lastLoginAt }));
-      } catch (err) {}
-
-      document.getElementById('login-password').value = '';
-      showAppScreen();
-      showToast(`مرحباً بك، ${user.fullName}`);
+        await signInWithEmailAndPassword(auth, authEmail, password);
+        document.getElementById('login-password').value = '';
+      } catch (err) {
+        errEl.textContent = mapFirebaseAuthError(err);
+        errEl.classList.add('show');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          دخول إلى النظام
+        `;
+      }
     }
 
-    function restoreSession() {
+    function openFirstAdminSetupModal() {
+      openModal(
+        'تأسيس حساب مدير النظام الأول',
+        `
+          <div style="padding:0.75rem;background:var(--primary-light);border:1px solid #bfdbfe;border-radius:8px;font-size:0.84rem;color:#1e40af;">
+            يُستخدم هذا النموذج لمرة واحدة فقط عند تأسيس قاعدة البيانات لأول مرة. إذا كان هناك مدير نظام مسجل مسبقاً فسيتم رفض العملية تلقائياً لحماية النظام.
+          </div>
+          <form id="first-admin-form" onsubmit="handleFirstAdminSetup(event)">
+            <div class="form-group">
+              <label class="form-label">الاسم الكامل للمدير *</label>
+              <input type="text" id="fa-fullname" class="form-control" required placeholder="مثال: مدير النظام" value="مدير النظام" />
+            </div>
+            <div class="grid-2" style="gap:0.75rem;margin-top:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">اسم المستخدم *</label>
+                <input type="text" id="fa-username" class="form-control" dir="ltr" required placeholder="admin" value="admin" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">البريد الإلكتروني (اختياري)</label>
+                <input type="email" id="fa-email" class="form-control" dir="ltr" placeholder="admin@school.com" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:0.75rem;">
+              <label class="form-label">كلمة المرور (6 أحرف على الأقل) *</label>
+              <input type="password" id="fa-password" class="form-control" required minlength="6" placeholder="******" />
+            </div>
+          </form>
+        `,
+        `
+          <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+          <button class="btn btn-primary" id="fa-submit-btn" onclick="document.getElementById('first-admin-form').requestSubmit()">إنشاء الحساب والدخول</button>
+        `
+      );
+      setTimeout(() => document.getElementById('fa-password')?.focus(), 50);
+    }
+
+    async function handleFirstAdminSetup(e) {
+      e.preventDefault();
+      if (pendingModalSubmit) return;
+      const fullName = document.getElementById('fa-fullname').value.trim();
+      const username = document.getElementById('fa-username').value.trim().toLowerCase();
+      const customEmail = document.getElementById('fa-email').value.trim().toLowerCase();
+      const password = document.getElementById('fa-password').value;
+
+      if (!fullName || !username || /\s/.test(username)) {
+        showToast('يرجى إدخال اسم مستخدم صحيح بدون مسافات', 'warning');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'warning');
+        return;
+      }
+
+      const authEmail = customEmail || usernameToAuthEmail(username);
+      const btn = document.getElementById('fa-submit-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+      isBootstrappingAuth = true;
+
+      let createdUserCred = null;
       try {
-        const raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.userId) return false;
-        const user = appData.users.find(u => u.id === parsed.userId);
-        if (!user || user.status !== 'active') {
-          localStorage.removeItem(SESSION_KEY);
-          return false;
+        createdUserCred = await createUserWithEmailAndPassword(auth, authEmail, password);
+        const uidVal = createdUserCred.user.uid;
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'users', uidVal), {
+          fullName,
+          username,
+          email: authEmail,
+          role: 'admin',
+          status: 'active',
+          isDefaultPassword: false,
+          createdAt: new Date().toISOString(),
+          lastLoginAt: nowDateTimeLabel()
+        });
+        batch.set(doc(db, 'settings', 'bootstrapped'), {
+          initialized: true,
+          initializedAt: new Date().toISOString(),
+          adminUid: uidVal
+        });
+        batch.set(doc(db, 'settings', 'general'), createDefaultSettings(), { merge: true });
+        await batch.commit();
+
+        currentUser = {
+          id: uidVal,
+          fullName,
+          username,
+          email: authEmail,
+          role: 'admin',
+          status: 'active'
+        };
+
+        closeModal();
+        await subscribeToAuthorizedCollections('admin');
+        showAppScreen();
+        showToast('تم تأسيس حساب مدير النظام الأول بنجاح');
+      } catch (err) {
+        if (createdUserCred?.user) {
+          await createdUserCred.user.delete().catch(() => {});
+          await signOut(auth).catch(() => {});
         }
-        currentUser = user;
-        return true;
-      } catch (e) {
-        return false;
+        const msg = err?.code === 'permission-denied'
+          ? 'النظام مُؤسس مسبقاً بالفعل! يرجى تسجيل الدخول بحساب المدير الموجود.'
+          : mapFirebaseAuthError(err);
+        showToast(msg, 'error');
+      } finally {
+        isBootstrappingAuth = false;
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
     }
 
-    function logout(silent = false) {
+    async function logout(silent = false) {
+      clearFirestoreListeners();
+      gradeDebounceTimers.forEach(t => clearTimeout(t));
+      gradeDebounceTimers.clear();
       currentUser = null;
       currentPage = 'dashboard';
-      try {
-        localStorage.removeItem(SESSION_KEY);
-      } catch (e) {}
       closeModal();
       toggleSidebar(false);
+      await signOut(auth).catch(() => {});
       document.getElementById('login-form')?.reset();
       renderLoginScreen();
       if (!silent) showToast('تم تسجيل الخروج بنجاح');
@@ -2002,9 +2377,9 @@
               </div>
             </div>
             <div class="form-group" style="margin-top:0.75rem;">
-              <label class="form-label">كلمة المرور الجديدة (4 أحرف على الأقل) *</label>
+              <label class="form-label">كلمة المرور الجديدة (6 أحرف على الأقل) *</label>
               <div class="password-wrap">
-                <input type="password" id="mp-new" class="form-control" required minlength="4" />
+                <input type="password" id="mp-new" class="form-control" required minlength="6" />
                 <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('mp-new', this)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
@@ -2012,32 +2387,31 @@
             </div>
             <div class="form-group" style="margin-top:0.75rem;">
               <label class="form-label">تأكيد كلمة المرور الجديدة *</label>
-              <input type="password" id="mp-confirm" class="form-control" required minlength="4" />
+              <input type="password" id="mp-confirm" class="form-control" required minlength="6" />
             </div>
           </form>
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('my-pass-form').requestSubmit()">حفظ كلمة المرور</button>
+          <button class="btn btn-primary" id="mp-submit-btn" onclick="document.getElementById('my-pass-form').requestSubmit()">حفظ كلمة المرور</button>
         `
       );
       setTimeout(() => document.getElementById('mp-old')?.focus(), 50);
     }
 
-    function saveMyPassword(e) {
+    async function saveMyPassword(e) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
+      const fbUser = auth.currentUser;
       const user = getCurrentUser();
-      if (!user) return;
+      if (!fbUser || !user) return;
+
       const oldPass = document.getElementById('mp-old').value;
       const newPass = document.getElementById('mp-new').value;
       const confirmPass = document.getElementById('mp-confirm').value;
 
-      if (!verifyUserPassword(user, oldPass)) {
-        showToast('كلمة المرور الحالية غير صحيحة', 'error');
-        return;
-      }
-      if (newPass.length < 4) {
-        showToast('كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل', 'warning');
+      if (newPass.length < 6) {
+        showToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'warning');
         return;
       }
       if (newPass !== confirmPass) {
@@ -2045,17 +2419,27 @@
         return;
       }
 
-      const salt = generateSalt();
-      user.passwordSalt = salt;
-      user.passwordHash = hashPassword(newPass, salt);
-      user.isDefaultPassword = false;
-      saveData();
-      closeModal();
-      showToast('تم تغيير كلمة المرور بنجاح');
+      const btn = document.getElementById('mp-submit-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const credential = EmailAuthProvider.credential(fbUser.email, oldPass);
+        await reauthenticateWithCredential(fbUser, credential);
+        await updatePassword(fbUser, newPass);
+        await updateDoc(doc(db, 'users', user.id), { isDefaultPassword: false }).catch(() => {});
+        closeModal();
+        showToast('تم تغيير كلمة المرور بنجاح');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
     // =========================================================================
-    // 2. Utilities & Calculation Helpers
+    // 4. Utilities & Calculation Helpers
     // =========================================================================
     function uid(prefix = 'id') {
       return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -2107,7 +2491,7 @@
         el.style.opacity = '0';
         el.style.transition = 'opacity 0.25s';
         setTimeout(() => el.remove(), 250);
-      }, 2800);
+      }, 3000);
     }
 
     function copyTextToClipboard(text) {
@@ -2148,6 +2532,7 @@
 
     function closeModal() {
       document.getElementById('modal-overlay').classList.remove('open');
+      pendingModalSubmit = false;
     }
 
     document.addEventListener('keydown', (e) => {
@@ -2167,7 +2552,7 @@
     function getSectionName(classId, sectionId) {
       const c = appData.classes.find(c => c.id === classId);
       if (!c) return '—';
-      const s = c.sections.find(x => x.id === sectionId);
+      const s = (c.sections || []).find(x => x.id === sectionId);
       return s ? s.name : '—';
     }
 
@@ -2291,7 +2676,7 @@
     }
 
     // =========================================================================
-    // 2.5 Student Grades Analysis & Evaluation Helpers
+    // 4.5 Student Grades Analysis & Evaluation Helpers
     // =========================================================================
     function getRatingFromPercentage(pct) {
       if (pct === null || pct === undefined || isNaN(pct)) {
@@ -2645,7 +3030,7 @@
     function buildSectionOptions(classId, selectedId = '', emptyLabel = 'الكل') {
       let html = `<option value="">${escapeHtml(emptyLabel)}</option>`;
       const cls = appData.classes.find(c => c.id === classId);
-      if (cls) {
+      if (cls && Array.isArray(cls.sections)) {
         cls.sections.forEach(s => {
           html += `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
         });
@@ -2666,7 +3051,7 @@
     }
 
     // =========================================================================
-    // 3. Navigation & Header
+    // 5. Navigation & Header
     // =========================================================================
     const PAGE_TITLES = {
       dashboard: 'لوحة التحكم',
@@ -2711,10 +3096,7 @@
     }
 
     function renderCurrentPage() {
-      if (!getCurrentUser()) {
-        logout(true);
-        return;
-      }
+      if (!getCurrentUser()) return;
       updateHeaderBrand();
       applyRolePermissionsUI();
       const container = document.getElementById('main-content');
@@ -2735,11 +3117,11 @@
     }
 
     // =========================================================================
-    // 4. Dashboard Page
+    // 6. Dashboard Page
     // =========================================================================
     function renderDashboard(container) {
       const totalClasses = appData.classes.length;
-      const totalSections = appData.classes.reduce((sum, c) => sum + c.sections.length, 0);
+      const totalSections = appData.classes.reduce((sum, c) => sum + (c.sections || []).length, 0);
       const totalStudents = appData.students.length;
       const totalSubjects = appData.subjects.length;
 
@@ -2850,8 +3232,8 @@
 
             ${totalStudents === 0 && totalClasses === 0 && canSettings ? `
               <div style="margin-top:1.25rem;padding:1rem;background:var(--primary-light);border:1px solid #bfdbfe;border-radius:8px;">
-                <div style="font-weight:700;color:var(--primary);margin-bottom:0.35rem;">مرحباً بك في نظام الإدارة المدرسية!</div>
-                <div style="font-size:0.88rem;color:var(--secondary);margin-bottom:0.75rem;">القاعدة فارغة حالياً. يمكنك البدء بإضافة الصفوف والمواد الخاصة بكل صف والخطة الدراسية والطلاب يدوياً، أو تحميل بيانات تجريبية جاهزة لاستكشاف كافة المزايا فوراً.</div>
+                <div style="font-weight:700;color:var(--primary);margin-bottom:0.35rem;">مرحباً بك في نظام الإدارة المدرسية السحابي!</div>
+                <div style="font-size:0.88rem;color:var(--secondary);margin-bottom:0.75rem;">القاعدة السحابية فارغة حالياً. يمكنك البدء بإضافة الصفوف والمواد والخطة الدراسية والطلاب يدوياً، أو تحميل بيانات تجريبية جاهزة في Cloud Firestore لاستكشاف كافة المزايا فوراً.</div>
                 <button class="btn btn-sm btn-primary" onclick="loadSampleData()">تعبئة بيانات تجريبية للتجربة السريعة</button>
               </div>
             ` : ''}
@@ -2959,7 +3341,7 @@
     }
 
     // =========================================================================
-    // 5. Classes & Sections Page
+    // 7. Classes & Sections Page
     // =========================================================================
     function renderClasses(container) {
       const canSubjects = hasPageAccess('subjects');
@@ -2979,12 +3361,13 @@
               ${appData.classes.map(cls => {
                 const stCount = appData.students.filter(s => s.classId === cls.id).length;
                 const subCount = getSubjectsByClass(cls.id).length;
+                const secs = cls.sections || [];
                 return `
                   <div class="class-box">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
                       <div>
                         <h3 style="font-size:1.05rem;font-weight:700;">${escapeHtml(cls.name)}</h3>
-                        <span style="font-size:0.82rem;color:var(--text-muted);">${cls.sections.length} شُعب • ${subCount} مواد • ${stCount} طالب</span>
+                        <span style="font-size:0.82rem;color:var(--text-muted);">${secs.length} شُعب • ${subCount} مواد • ${stCount} طالب</span>
                       </div>
                       <div style="display:flex;gap:0.35rem;">
                         ${canSubjects ? `<button class="btn btn-sm btn-soft-primary" onclick="uiState.subjectClassId='${cls.id}'; navigate('subjects')">المواد</button>` : ''}
@@ -2996,8 +3379,8 @@
                     <div>
                       <div style="font-size:0.84rem;font-weight:600;color:var(--secondary);margin-bottom:0.45rem;">الشُعب التابعة للصف:</div>
                       <div class="section-chips">
-                        ${cls.sections.length === 0 ? '<span style="font-size:0.83rem;color:var(--text-muted);">لا توجد شُعب مضافة</span>' : ''}
-                        ${cls.sections.map(sec => {
+                        ${secs.length === 0 ? '<span style="font-size:0.83rem;color:var(--text-muted);">لا توجد شُعب مضافة</span>' : ''}
+                        ${secs.map(sec => {
                           const secCount = appData.students.filter(s => s.classId === cls.id && s.sectionId === sec.id).length;
                           return `
                             <span class="section-chip">
@@ -3038,34 +3421,44 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('class-form').requestSubmit()">حفظ</button>
+          <button class="btn btn-primary" id="class-save-btn" onclick="document.getElementById('class-form').requestSubmit()">حفظ</button>
         `
       );
       setTimeout(() => document.getElementById('inp-class-name')?.focus(), 50);
     }
 
-    function saveClass(e, classId) {
+    async function saveClass(e, classId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const name = document.getElementById('inp-class-name').value.trim();
       if (!name) return;
 
-      if (classId) {
-        const cls = appData.classes.find(c => c.id === classId);
-        if (cls) cls.name = name;
-        showToast('تم تحديث اسم الصف');
-      } else {
-        const secInput = document.getElementById('inp-class-sections')?.value || '';
-        const secNames = secInput.split(/[,،]/).map(s => s.trim()).filter(Boolean);
-        const sections = secNames.map(sName => ({ id: uid('sec'), name: sName }));
-        appData.classes.push({ id: uid('cls'), name, sections });
-        showToast('تم إضافة الصف بنجاح');
+      const btn = document.getElementById('class-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        if (classId) {
+          await updateDoc(doc(db, 'classes', classId), { name });
+          showToast('تم تحديث اسم الصف');
+        } else {
+          const secInput = document.getElementById('inp-class-sections')?.value || '';
+          const secNames = secInput.split(/[,،]/).map(s => s.trim()).filter(Boolean);
+          const sections = secNames.map(sName => ({ id: uid('sec'), name: sName }));
+          const newId = uid('cls');
+          await setDoc(doc(db, 'classes', newId), { name, sections });
+          showToast('تم إضافة الصف بنجاح');
+        }
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
-      saveData();
-      closeModal();
-      renderCurrentPage();
     }
 
-    function deleteClass(classId) {
+    async function deleteClass(classId) {
       const stCount = appData.students.filter(s => s.classId === classId).length;
       const subCount = appData.subjects.filter(s => s.classId === classId).length;
       let msg = 'هل أنت متأكد من حذف هذا الصف وجميع شُعبه؟';
@@ -3074,32 +3467,36 @@
       }
       if (!confirm(msg)) return;
 
-      appData.classes = appData.classes.filter(c => c.id !== classId);
-      appData.students.forEach(s => {
-        if (s.classId === classId) {
-          s.classId = '';
-          s.sectionId = '';
-        }
-      });
-      appData.subjects.forEach(sub => {
-        if (sub.classId === classId) {
-          sub.classId = '';
-        }
-      });
-      appData.studyPlans.forEach(p => {
-        if (p.classId === classId) {
-          p.classId = '';
-        }
-      });
-      if (uiState.subjectClassId === classId) uiState.subjectClassId = '';
-      if (uiState.planClassId === classId) { uiState.planClassId = ''; uiState.planSubjectId = ''; }
-      if (uiState.gradeClassId === classId) { uiState.gradeClassId = ''; uiState.gradeSubjectId = ''; }
-      if (uiState.evalClassId === classId) { uiState.evalClassId = ''; uiState.evalSectionId = ''; }
-      if (uiState.reportClassId === classId) { uiState.reportClassId = ''; uiState.reportSubjectId = 'all'; }
+      try {
+        const ops = [{ type: 'delete', ref: doc(db, 'classes', classId) }];
+        appData.students.forEach(s => {
+          if (s.classId === classId) {
+            ops.push({ type: 'update', ref: doc(db, 'students', s.id), data: { classId: '', sectionId: '' } });
+          }
+        });
+        appData.subjects.forEach(sub => {
+          if (sub.classId === classId) {
+            ops.push({ type: 'update', ref: doc(db, 'subjects', sub.id), data: { classId: '' } });
+          }
+        });
+        appData.studyPlans.forEach(p => {
+          if (p.classId === classId) {
+            ops.push({ type: 'update', ref: doc(db, 'studyPlans', p.id), data: { classId: '' } });
+          }
+        });
 
-      saveData();
-      showToast('تم حذف الصف', 'warning');
-      renderCurrentPage();
+        await commitBatchOps(ops);
+
+        if (uiState.subjectClassId === classId) uiState.subjectClassId = '';
+        if (uiState.planClassId === classId) { uiState.planClassId = ''; uiState.planSubjectId = ''; }
+        if (uiState.gradeClassId === classId) { uiState.gradeClassId = ''; uiState.gradeSubjectId = ''; }
+        if (uiState.evalClassId === classId) { uiState.evalClassId = ''; uiState.evalSectionId = ''; }
+        if (uiState.reportClassId === classId) { uiState.reportClassId = ''; uiState.reportSubjectId = 'all'; }
+
+        showToast('تم حذف الصف', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function openSectionModal(classId) {
@@ -3117,25 +3514,37 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('section-form').requestSubmit()">إضافة</button>
+          <button class="btn btn-primary" id="sec-save-btn" onclick="document.getElementById('section-form').requestSubmit()">إضافة</button>
         `
       );
       setTimeout(() => document.getElementById('inp-section-name')?.focus(), 50);
     }
 
-    function saveSection(e, classId) {
+    async function saveSection(e, classId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const cls = appData.classes.find(c => c.id === classId);
       const name = document.getElementById('inp-section-name').value.trim();
       if (!cls || !name) return;
-      cls.sections.push({ id: uid('sec'), name });
-      saveData();
-      closeModal();
-      showToast('تم إضافة الشُعبة بنجاح');
-      renderCurrentPage();
+
+      const btn = document.getElementById('sec-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const nextSections = [...(cls.sections || []), { id: uid('sec'), name }];
+        await updateDoc(doc(db, 'classes', classId), { sections: nextSections });
+        closeModal();
+        showToast('تم إضافة الشُعبة بنجاح');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
-    function deleteSection(classId, sectionId) {
+    async function deleteSection(classId, sectionId) {
       const cls = appData.classes.find(c => c.id === classId);
       if (!cls) return;
       const count = appData.students.filter(s => s.classId === classId && s.sectionId === sectionId).length;
@@ -3143,17 +3552,24 @@
         ? `يوجد ${count} طالب في هذه الشعبة. هل تريد حذفها؟`
         : 'هل تريد حذف هذه الشعبة؟';
       if (!confirm(msg)) return;
-      cls.sections = cls.sections.filter(s => s.id !== sectionId);
-      appData.students.forEach(st => {
-        if (st.sectionId === sectionId) st.sectionId = '';
-      });
-      saveData();
-      showToast('تم حذف الشُعبة', 'warning');
-      renderCurrentPage();
+
+      try {
+        const nextSections = (cls.sections || []).filter(s => s.id !== sectionId);
+        const ops = [{ type: 'update', ref: doc(db, 'classes', classId), data: { sections: nextSections } }];
+        appData.students.forEach(st => {
+          if (st.sectionId === sectionId) {
+            ops.push({ type: 'update', ref: doc(db, 'students', st.id), data: { sectionId: '' } });
+          }
+        });
+        await commitBatchOps(ops);
+        showToast('تم حذف الشُعبة', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     // =========================================================================
-    // 5.5 Subjects Per Class, Allocated Hours, Fees & Independent Exams Page
+    // 8. Subjects Per Class, Allocated Hours, Fees & Independent Exams Page
     // =========================================================================
     function renderSubjects(container) {
       const filteredSubjects = uiState.subjectClassId
@@ -3307,14 +3723,15 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('subject-form').requestSubmit()">حفظ المادة</button>
+          <button class="btn btn-primary" id="sub-save-btn" onclick="document.getElementById('subject-form').requestSubmit()">حفظ المادة</button>
         `
       );
       setTimeout(() => document.getElementById('sub-name')?.focus(), 50);
     }
 
-    function saveSubject(e, subjectId) {
+    async function saveSubject(e, subjectId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const classId = document.getElementById('sub-class').value;
       const name = document.getElementById('sub-name').value.trim();
       const allocatedHours = Math.max(0, Number(document.getElementById('sub-hours').value) || 0);
@@ -3322,42 +3739,46 @@
       const defaultMaxScore = Math.max(1, Number(document.getElementById('sub-max-score').value) || 25);
       if (!classId || !name) return;
 
-      if (subjectId) {
-        const sub = getSubjectById(subjectId);
-        if (sub) {
-          sub.classId = classId;
-          sub.name = name;
-          sub.allocatedHours = allocatedHours;
-          sub.fee = fee;
-          sub.defaultMaxScore = defaultMaxScore;
+      const btn = document.getElementById('sub-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        if (subjectId) {
+          const sub = getSubjectById(subjectId);
+          if (!sub) return;
+          const updates = { classId, name, allocatedHours, fee, defaultMaxScore };
           const applyAll = document.getElementById('sub-apply-existing-exams')?.checked;
           if (applyAll && Array.isArray(sub.exams)) {
-            sub.exams.forEach(ex => { ex.maxScore = defaultMaxScore; });
+            updates.exams = sub.exams.map(ex => ({ ...ex, maxScore: defaultMaxScore }));
           }
+          await updateDoc(doc(db, 'subjects', subjectId), updates);
+          showToast('تم تحديث بيانات المادة الدراسية');
+        } else {
+          const newId = uid('sub');
+          await setDoc(doc(db, 'subjects', newId), {
+            classId,
+            name,
+            allocatedHours,
+            fee,
+            defaultMaxScore,
+            exams: createDefaultExams(defaultMaxScore)
+          });
+          if (uiState.gradeClassId === classId && !uiState.gradeSubjectId) {
+            uiState.gradeSubjectId = newId;
+          }
+          showToast(`تم إضافة مادة "${name}" لـ ${getClassName(classId)} بنجاح`);
         }
-        showToast('تم تحديث بيانات المادة الدراسية');
-      } else {
-        const newSub = {
-          id: uid('sub'),
-          classId,
-          name,
-          allocatedHours,
-          fee,
-          defaultMaxScore,
-          exams: createDefaultExams(defaultMaxScore)
-        };
-        appData.subjects.push(newSub);
-        if (uiState.gradeClassId === classId && !uiState.gradeSubjectId) {
-          uiState.gradeSubjectId = newSub.id;
-        }
-        showToast(`تم إضافة مادة "${name}" لـ ${getClassName(classId)} بنجاح`);
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
-      saveData();
-      closeModal();
-      renderCurrentPage();
     }
 
-    function deleteSubject(subjectId) {
+    async function deleteSubject(subjectId) {
       const sub = getSubjectById(subjectId);
       if (!sub) return;
       const enrolledCount = appData.students.filter(st => isStudentEnrolledInSubject(st, subjectId)).length;
@@ -3367,31 +3788,51 @@
         : `هل أنت متأكد من حذف مادة "${sub.name}"؟`;
       if (!confirm(msg)) return;
 
-      appData.subjects = appData.subjects.filter(s => s.id !== subjectId);
-      appData.studyPlans = appData.studyPlans.filter(p => p.subjectId !== subjectId);
-      appData.students.forEach(st => {
-        if (Array.isArray(st.subjectIds)) {
-          st.subjectIds = st.subjectIds.filter(id => id !== subjectId);
-        }
-      });
-      Object.keys(appData.grades).forEach(stId => {
-        if (appData.grades[stId]) delete appData.grades[stId][subjectId];
-      });
-      appData.evaluations.forEach(ev => {
-        if (ev.subjectId === subjectId && !ev.subjectNameSnapshot) {
-          ev.subjectNameSnapshot = sub.name;
-        }
-      });
+      try {
+        const ops = [{ type: 'delete', ref: doc(db, 'subjects', subjectId) }];
 
-      if (uiState.gradeSubjectId === subjectId) uiState.gradeSubjectId = '';
-      if (uiState.evalSubjectId === subjectId) uiState.evalSubjectId = 'all';
-      if (uiState.planSubjectId === subjectId) uiState.planSubjectId = '';
-      if (uiState.reportSubjectId === subjectId) uiState.reportSubjectId = 'all';
-      if (uiState.reportStudentSubjectId === subjectId) uiState.reportStudentSubjectId = 'all';
+        appData.studyPlans.forEach(p => {
+          if (p.subjectId === subjectId) {
+            ops.push({ type: 'delete', ref: doc(db, 'studyPlans', p.id) });
+          }
+        });
 
-      saveData();
-      showToast('تم حذف المادة الدراسية', 'warning');
-      renderCurrentPage();
+        appData.students.forEach(st => {
+          if (Array.isArray(st.subjectIds) && st.subjectIds.includes(subjectId)) {
+            const nextSubjectIds = st.subjectIds.filter(id => id !== subjectId);
+            ops.push({ type: 'update', ref: doc(db, 'students', st.id), data: { subjectIds: nextSubjectIds } });
+          }
+        });
+
+        Object.keys(appData.grades).forEach(stId => {
+          if (appData.grades[stId] && appData.grades[stId][subjectId]) {
+            ops.push({
+              type: 'set',
+              ref: doc(db, 'grades', stId),
+              data: { subjects: { [subjectId]: deleteField() } },
+              options: { merge: true }
+            });
+          }
+        });
+
+        appData.evaluations.forEach(ev => {
+          if (ev.subjectId === subjectId && !ev.subjectNameSnapshot) {
+            ops.push({ type: 'update', ref: doc(db, 'evaluations', ev.id), data: { subjectNameSnapshot: sub.name } });
+          }
+        });
+
+        await commitBatchOps(ops);
+
+        if (uiState.gradeSubjectId === subjectId) uiState.gradeSubjectId = '';
+        if (uiState.evalSubjectId === subjectId) uiState.evalSubjectId = 'all';
+        if (uiState.planSubjectId === subjectId) uiState.planSubjectId = '';
+        if (uiState.reportSubjectId === subjectId) uiState.reportSubjectId = 'all';
+        if (uiState.reportStudentSubjectId === subjectId) uiState.reportStudentSubjectId = 'all';
+
+        showToast('تم حذف المادة الدراسية', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function exportSubjectsCSV() {
@@ -3411,7 +3852,7 @@
     }
 
     // =========================================================================
-    // 5.8 Study Plan Page (Weekly Curriculum Distribution & Tracking)
+    // 9. Study Plan Page
     // =========================================================================
     function getFilteredStudyPlans(classId = uiState.planClassId, subjectId = uiState.planSubjectId, status = uiState.planStatus, search = uiState.planSearch) {
       const q = (search || '').trim().toLowerCase();
@@ -3685,15 +4126,16 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('study-plan-form').requestSubmit()">حفظ البند</button>
+          <button class="btn btn-primary" id="sp-save-btn" onclick="document.getElementById('study-plan-form').requestSubmit()">حفظ البند</button>
         `,
         true
       );
       setTimeout(() => document.getElementById('sp-topic')?.focus(), 50);
     }
 
-    function saveStudyPlan(e, planId) {
+    async function saveStudyPlan(e, planId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const classId = document.getElementById('sp-class').value;
       const subjectId = document.getElementById('sp-subject').value;
       const dateFrom = document.getElementById('sp-from').value;
@@ -3714,36 +4156,44 @@
       }
 
       const payload = { classId, subjectId, weekLabel, dateFrom, dateTo, topic, sessionsCount, status, notes };
+      const btn = document.getElementById('sp-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
 
-      if (planId) {
-        const idx = appData.studyPlans.findIndex(p => p.id === planId);
-        if (idx !== -1) appData.studyPlans[idx] = { ...appData.studyPlans[idx], ...payload };
-        showToast('تم تحديث بند الخطة الدراسية');
-      } else {
-        appData.studyPlans.push({ id: uid('pln'), ...payload });
-        showToast('تم إضافة البند إلى الخطة الدراسية');
+      try {
+        if (planId) {
+          await updateDoc(doc(db, 'studyPlans', planId), payload);
+          showToast('تم تحديث بند الخطة الدراسية');
+        } else {
+          await setDoc(doc(db, 'studyPlans', uid('pln')), payload);
+          showToast('تم إضافة البند إلى الخطة الدراسية');
+        }
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
-
-      saveData();
-      closeModal();
-      renderCurrentPage();
     }
 
-    function updateStudyPlanStatus(planId, newStatus) {
-      const p = appData.studyPlans.find(x => x.id === planId);
-      if (!p) return;
-      p.status = newStatus;
-      saveData();
-      showToast(`تم تحديث الحالة إلى "${getPlanStatusLabel(newStatus)}"`);
-      renderCurrentPage();
+    async function updateStudyPlanStatus(planId, newStatus) {
+      try {
+        await updateDoc(doc(db, 'studyPlans', planId), { status: newStatus });
+        showToast(`تم تحديث الحالة إلى "${getPlanStatusLabel(newStatus)}"`);
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
-    function deleteStudyPlan(planId) {
+    async function deleteStudyPlan(planId) {
       if (!confirm('هل أنت متأكد من حذف هذا البند من الخطة الدراسية؟')) return;
-      appData.studyPlans = appData.studyPlans.filter(p => p.id !== planId);
-      saveData();
-      showToast('تم حذف البند', 'warning');
-      renderCurrentPage();
+      try {
+        await deleteDoc(doc(db, 'studyPlans', planId));
+        showToast('تم حذف البند', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function exportStudyPlanCSV() {
@@ -3777,7 +4227,7 @@
     }
 
     // =========================================================================
-    // 6. Students Page (Class-Scoped Subjects Checkboxes & Discount)
+    // 10. Students Page
     // =========================================================================
     function getFilteredStudents(search, classId, sectionId) {
       const q = (search || '').trim().toLowerCase();
@@ -3794,6 +4244,7 @@
 
     function renderStudents(container) {
       const filtered = getFilteredStudents(uiState.studentSearch, uiState.studentClassId, uiState.studentSectionId);
+      const canModifyStudents = currentUser && (currentUser.role === 'admin' || currentUser.role === 'affairs');
 
       container.innerHTML = `
         <div class="card">
@@ -3804,7 +4255,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
                 تصدير Excel (CSV)
               </button>
-              <button class="btn btn-primary" onclick="openStudentModal()">+ إضافة طالب</button>
+              ${canModifyStudents ? `<button class="btn btn-primary" onclick="openStudentModal()">+ إضافة طالب</button>` : ''}
             </div>
           </div>
 
@@ -3845,6 +4296,7 @@
       }
       const canEvaluations = hasPageAccess('evaluations');
       const canAttendance = hasPageAccess('attendance');
+      const canModifyStudents = currentUser && (currentUser.role === 'admin' || currentUser.role === 'affairs');
 
       return `
         <div class="table-responsive">
@@ -3883,8 +4335,8 @@
                       <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         ${canEvaluations ? `<button class="btn btn-sm btn-soft-success" onclick="openStudentEvaluation('${st.id}', 'all')">تقييم وتوصيات</button>` : ''}
                         ${canAttendance ? `<button class="btn btn-sm btn-soft-primary" onclick="openStudentAttendanceModal('${st.id}')">الغيابات</button>` : ''}
-                        <button class="btn btn-sm btn-outline" onclick="openStudentModal('${st.id}')">تعديل</button>
-                        <button class="btn btn-sm btn-soft-danger" onclick="deleteStudent('${st.id}')">حذف</button>
+                        ${canModifyStudents ? `<button class="btn btn-sm btn-outline" onclick="openStudentModal('${st.id}')">تعديل</button>` : ''}
+                        ${canModifyStudents ? `<button class="btn btn-sm btn-soft-danger" onclick="deleteStudent('${st.id}')">حذف</button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -4067,7 +4519,7 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('student-form').requestSubmit()">حفظ البيانات</button>
+          <button class="btn btn-primary" id="st-save-btn" onclick="document.getElementById('student-form').requestSubmit()">حفظ البيانات</button>
         `,
         true
       );
@@ -4075,8 +4527,10 @@
       setTimeout(() => document.getElementById('st-name')?.focus(), 50);
     }
 
-    function saveStudent(e, studentId) {
+    async function saveStudent(e, studentId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
+
       const subjectIds = [];
       let gross = 0;
       document.querySelectorAll('.st-subject-cb:checked').forEach(cb => {
@@ -4103,38 +4557,74 @@
       };
       if (!payload.name) return;
 
-      if (studentId) {
-        const idx = appData.students.findIndex(s => s.id === studentId);
-        if (idx !== -1) appData.students[idx] = { ...appData.students[idx], ...payload };
-        showToast('تم تحديث بيانات الطالب والمواد');
-      } else {
-        appData.students.push({ id: uid('st'), ...payload });
-        showToast('تم إضافة الطالب بنجاح');
+      const btn = document.getElementById('st-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        if (studentId) {
+          await updateDoc(doc(db, 'students', studentId), payload);
+          showToast('تم تحديث بيانات الطالب والمواد');
+        } else {
+          await setDoc(doc(db, 'students', uid('st')), payload);
+          showToast('تم إضافة الطالب بنجاح');
+        }
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
-      saveData();
-      closeModal();
-      renderCurrentPage();
     }
 
-    function deleteStudent(studentId) {
-      if (!confirm('هل أنت متأكد من حذف هذا الطالب؟ سيتم حذف سجل درجاته وتقييماته وأقساطه أيضاً.')) return;
-      appData.students = appData.students.filter(s => s.id !== studentId);
-      delete appData.grades[studentId];
-      appData.evaluations = appData.evaluations.filter(ev => ev.studentId !== studentId);
-      appData.payments = appData.payments.filter(p => p.studentId !== studentId);
-      Object.keys(appData.attendance).forEach(date => {
-        if (appData.attendance[date]) delete appData.attendance[date][studentId];
-      });
-      if (uiState.evalStudentId === studentId) {
-        uiState.evalStudentId = '';
-        uiState.evalEditingId = '';
+    async function deleteStudent(studentId) {
+      if (!confirm('هل أنت متأكد من حذف هذا الطالب؟ سيتم حذف سجل درجاته وتقييماته وسجلاته أيضاً.')) return;
+
+      try {
+        const ops = [
+          { type: 'delete', ref: doc(db, 'students', studentId) },
+          { type: 'delete', ref: doc(db, 'grades', studentId) }
+        ];
+
+        appData.evaluations.forEach(ev => {
+          if (ev.studentId === studentId) {
+            ops.push({ type: 'delete', ref: doc(db, 'evaluations', ev.id) });
+          }
+        });
+
+        if (hasPageAccess('fees')) {
+          appData.payments.forEach(p => {
+            if (p.studentId === studentId) {
+              ops.push({ type: 'delete', ref: doc(db, 'payments', p.id) });
+            }
+          });
+        }
+
+        Object.keys(appData.attendance).forEach(date => {
+          if (appData.attendance[date] && appData.attendance[date][studentId] !== undefined) {
+            ops.push({
+              type: 'set',
+              ref: doc(db, 'attendance', date),
+              data: { records: { [studentId]: deleteField() } },
+              options: { merge: true }
+            });
+          }
+        });
+
+        await commitBatchOps(ops);
+
+        if (uiState.evalStudentId === studentId) {
+          uiState.evalStudentId = '';
+          uiState.evalEditingId = '';
+        }
+        if (uiState.reportStudentId === studentId) {
+          uiState.reportStudentId = '';
+        }
+        showToast('تم حذف الطالب وسجلاته', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
       }
-      if (uiState.reportStudentId === studentId) {
-        uiState.reportStudentId = '';
-      }
-      saveData();
-      showToast('تم حذف الطالب وسجلاته', 'warning');
-      renderCurrentPage();
     }
 
     function exportStudentsCSV() {
@@ -4159,7 +4649,7 @@
     }
 
     // =========================================================================
-    // 7. Attendance Page
+    // 11. Attendance Page
     // =========================================================================
     function renderAttendance(container) {
       if (!uiState.attClassId && appData.classes.length > 0) {
@@ -4255,27 +4745,51 @@
       `;
     }
 
-    function setAttendance(studentId, status) {
-      if (!appData.attendance[uiState.attDate]) {
-        appData.attendance[uiState.attDate] = {};
+    async function setAttendance(studentId, status) {
+      const dateKey = uiState.attDate;
+      if (!appData.attendance[dateKey]) {
+        appData.attendance[dateKey] = {};
       }
-      appData.attendance[uiState.attDate][studentId] = status;
-      saveData();
+      appData.attendance[dateKey][studentId] = status;
       renderCurrentPage();
+
+      try {
+        await setDoc(doc(db, 'attendance', dateKey), {
+          records: { [studentId]: status }
+        }, { merge: true });
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
-    function markAllAttendance(status) {
+    async function markAllAttendance(status) {
       const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
       if (list.length === 0) return;
-      if (!appData.attendance[uiState.attDate]) {
-        appData.attendance[uiState.attDate] = {};
+
+      const dateKey = uiState.attDate;
+      if (!appData.attendance[dateKey]) {
+        appData.attendance[dateKey] = {};
       }
+      const recordsPatch = {};
       list.forEach(st => {
-        appData.attendance[uiState.attDate][st.id] = status;
+        appData.attendance[dateKey][st.id] = status;
+        recordsPatch[st.id] = status;
       });
-      saveData();
-      showToast('تم تحديث حالة جميع الطلاب في القائمة');
       renderCurrentPage();
+
+      try {
+        await commitBatchOps([
+          {
+            type: 'set',
+            ref: doc(db, 'attendance', dateKey),
+            data: { records: recordsPatch },
+            options: { merge: true }
+          }
+        ]);
+        showToast('تم تحديث حالة جميع الطلاب في القائمة');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function openStudentAttendanceModal(studentId) {
@@ -4341,7 +4855,7 @@
     }
 
     // =========================================================================
-    // 8. Grades & Independent Per-Subject Exams (Filtered by Class)
+    // 12. Grades & Independent Per-Subject Exams (Debounced Firestore Writes)
     // =========================================================================
     function renderGrades(container) {
       if (!uiState.gradeClassId && appData.classes.length > 0) {
@@ -4481,9 +4995,11 @@
       }
 
       const raw = inputEl.value;
+      let valToSave;
       if (raw === '') {
         delete appData.grades[studentId][subjectId][examId];
         inputEl.classList.remove('invalid');
+        valToSave = deleteField();
       } else {
         const num = Number(raw);
         if (isNaN(num) || num < 0 || num > ex.maxScore) {
@@ -4492,9 +5008,30 @@
           inputEl.classList.remove('invalid');
         }
         appData.grades[studentId][subjectId][examId] = num;
+        valToSave = num;
       }
 
-      saveData();
+      const timerKey = `${studentId}_${subjectId}_${examId}`;
+      if (gradeDebounceTimers.has(timerKey)) {
+        clearTimeout(gradeDebounceTimers.get(timerKey));
+      }
+
+      const timer = setTimeout(async () => {
+        gradeDebounceTimers.delete(timerKey);
+        try {
+          await setDoc(doc(db, 'grades', studentId), {
+            subjects: {
+              [subjectId]: {
+                [examId]: valToSave
+              }
+            }
+          }, { merge: true });
+        } catch (err) {
+          showToast(mapFirebaseAuthError(err), 'error');
+        }
+      }, 500);
+
+      gradeDebounceTimers.set(timerKey, timer);
     }
 
     function openExamModal(subjectId, examId = null) {
@@ -4519,39 +5056,50 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('exam-form').requestSubmit()">حفظ الاختبار</button>
+          <button class="btn btn-primary" id="ex-save-btn" onclick="document.getElementById('exam-form').requestSubmit()">حفظ الاختبار</button>
         `
       );
       setTimeout(() => document.getElementById('ex-name')?.focus(), 50);
     }
 
-    function saveExam(e, subjectId, examId) {
+    async function saveExam(e, subjectId, examId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const sub = getSubjectById(subjectId);
       if (!sub) return;
-      if (!Array.isArray(sub.exams)) sub.exams = [];
 
       const name = document.getElementById('ex-name').value.trim();
       const maxScore = Number(document.getElementById('ex-max').value);
       if (!name || !maxScore || maxScore <= 0) return;
 
+      const nextExams = Array.isArray(sub.exams) ? sub.exams.map(x => ({ ...x })) : [];
       if (examId) {
-        const ex = sub.exams.find(x => x.id === examId);
-        if (ex) {
-          ex.name = name;
-          ex.maxScore = maxScore;
+        const target = nextExams.find(x => x.id === examId);
+        if (target) {
+          target.name = name;
+          target.maxScore = maxScore;
         }
-        showToast(`تم تعديل الاختبار في مادة ${sub.name}`);
       } else {
-        sub.exams.push({ id: uid('ex'), name, maxScore });
-        showToast(`تم إضافة الاختبار الجديد لمادة ${sub.name}`);
+        nextExams.push({ id: uid('ex'), name, maxScore });
       }
-      saveData();
-      closeModal();
-      renderCurrentPage();
+
+      const btn = document.getElementById('ex-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        await updateDoc(doc(db, 'subjects', subjectId), { exams: nextExams });
+        showToast(examId ? `تم تعديل الاختبار في مادة ${sub.name}` : `تم إضافة الاختبار الجديد لمادة ${sub.name}`);
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
-    function deleteExam(subjectId, examId) {
+    async function deleteExam(subjectId, examId) {
       const sub = getSubjectById(subjectId);
       if (!sub || !Array.isArray(sub.exams)) return;
       if (sub.exams.length <= 1) {
@@ -4560,15 +5108,28 @@
       }
       if (!confirm(`هل أنت متأكد من حذف هذا الاختبار من مادة "${sub.name}"؟ سيتم حذف درجاته لهذه المادة فقط.`)) return;
 
-      sub.exams = sub.exams.filter(x => x.id !== examId);
-      Object.keys(appData.grades).forEach(stId => {
-        if (appData.grades[stId] && appData.grades[stId][subjectId]) {
-          delete appData.grades[stId][subjectId][examId];
-        }
-      });
-      saveData();
-      showToast('تم حذف الاختبار من المادة', 'warning');
-      renderCurrentPage();
+      try {
+        const nextExams = sub.exams.filter(x => x.id !== examId);
+        const ops = [
+          { type: 'update', ref: doc(db, 'subjects', subjectId), data: { exams: nextExams } }
+        ];
+
+        Object.keys(appData.grades).forEach(stId => {
+          if (appData.grades[stId]?.[subjectId]?.[examId] !== undefined) {
+            ops.push({
+              type: 'set',
+              ref: doc(db, 'grades', stId),
+              data: { subjects: { [subjectId]: { [examId]: deleteField() } } },
+              options: { merge: true }
+            });
+          }
+        });
+
+        await commitBatchOps(ops);
+        showToast('تم حذف الاختبار من المادة', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function exportGradesCSV() {
@@ -4600,7 +5161,7 @@
     }
 
     // =========================================================================
-    // 8.5 Student Evaluations, Auto-Analysis & WhatsApp Integration
+    // 13. Student Evaluations, Auto-Analysis & WhatsApp Integration
     // =========================================================================
     function openStudentEvaluation(studentId, subjectId = 'all') {
       const st = appData.students.find(s => s.id === studentId);
@@ -4677,8 +5238,8 @@
               ` : ''}
             </div>
           </div>
-        
-                      <div class="filters-bar">
+
+          <div class="filters-bar">
             <div class="form-group">
               <label class="form-label">الصف الدراسي</label>
               <select class="form-control" onchange="uiState.evalClassId=this.value; uiState.evalSectionId=''; uiState.evalEditingId=''; renderCurrentPage()">
@@ -4838,10 +5399,10 @@
               </label>
 
               <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" id="ev-save-btn" class="btn btn-primary">
                   ${editingEval ? 'حفظ التعديلات' : 'حفظ التقييم في السجل'}
                 </button>
-                <button type="button" class="btn btn-whatsapp" onclick="sendCurrentFormToWhatsApp('${student.id}')">
+                <button type="button" id="ev-wa-btn" class="btn btn-whatsapp" onclick="sendCurrentFormToWhatsApp('${student.id}')">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                   حفظ وإرسال عبر واتساب
                 </button>
@@ -4950,7 +5511,7 @@
       showToast('تم توليد مسودة التقييم والتوصيات من الدرجات — يمكنك تعديلها قبل الحفظ أو الإرسال');
     }
 
-    function persistEvaluationFromForm() {
+    async function persistEvaluationFromForm() {
       const student = appData.students.find(s => s.id === uiState.evalStudentId);
       if (!student) return null;
 
@@ -4974,10 +5535,9 @@
       const subjectNameSnapshot = subObj ? subObj.name : '';
 
       if (uiState.evalEditingId) {
-        const idx = appData.evaluations.findIndex(ev => ev.id === uiState.evalEditingId);
-        if (idx !== -1) {
-          appData.evaluations[idx] = {
-            ...appData.evaluations[idx],
+        const existing = appData.evaluations.find(ev => ev.id === uiState.evalEditingId);
+        if (existing) {
+          const updatedPayload = {
             date,
             subjectId,
             subjectNameSnapshot,
@@ -4987,13 +5547,13 @@
             recommendations,
             includeGradesInMsg
           };
-          saveData();
-          return appData.evaluations[idx];
+          await updateDoc(doc(db, 'evaluations', existing.id), updatedPayload);
+          return { ...existing, ...updatedPayload };
         }
       }
 
-      const newEval = {
-        id: uid('ev'),
+      const newId = uid('ev');
+      const newEvalData = {
         studentId: student.id,
         date,
         subjectId,
@@ -5006,29 +5566,52 @@
         whatsappSentAt: null,
         createdAt: new Date().toISOString()
       };
-      appData.evaluations.push(newEval);
-      saveData();
-      return newEval;
+      await setDoc(doc(db, 'evaluations', newId), newEvalData);
+      return { id: newId, ...newEvalData };
     }
 
-    function saveEvaluationForm(e) {
+    async function saveEvaluationForm(e) {
       e.preventDefault();
-      const saved = persistEvaluationFromForm();
-      if (!saved) return;
-      const wasEditing = !!uiState.evalEditingId;
-      uiState.evalEditingId = '';
-      showToast(wasEditing ? 'تم تحديث التقييم والتوصيات بنجاح' : 'تم حفظ التقييم والتوصيات في سجل الطالب');
-      renderCurrentPage();
+      const saveBtn = document.getElementById('ev-save-btn');
+      const waBtn = document.getElementById('ev-wa-btn');
+      if (saveBtn) saveBtn.disabled = true;
+      if (waBtn) waBtn.disabled = true;
+
+      try {
+        const wasEditing = !!uiState.evalEditingId;
+        const saved = await persistEvaluationFromForm();
+        if (!saved) return;
+        uiState.evalEditingId = '';
+        showToast(wasEditing ? 'تم تحديث التقييم والتوصيات بنجاح' : 'تم حفظ التقييم والتوصيات في سجل الطالب');
+        renderCurrentPage();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+        if (waBtn) waBtn.disabled = false;
+      }
     }
 
-    function sendCurrentFormToWhatsApp(studentId) {
+    async function sendCurrentFormToWhatsApp(studentId) {
       const student = appData.students.find(s => s.id === studentId);
       if (!student) return;
-      const saved = persistEvaluationFromForm();
-      if (!saved) return;
-      uiState.evalEditingId = '';
-      renderCurrentPage();
-      openWhatsAppForEvaluation(saved.id);
+      const saveBtn = document.getElementById('ev-save-btn');
+      const waBtn = document.getElementById('ev-wa-btn');
+      if (saveBtn) saveBtn.disabled = true;
+      if (waBtn) waBtn.disabled = true;
+
+      try {
+        const saved = await persistEvaluationFromForm();
+        if (!saved) return;
+        uiState.evalEditingId = '';
+        renderCurrentPage();
+        openWhatsAppForEvaluation(saved.id, saved);
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+        if (waBtn) waBtn.disabled = false;
+      }
     }
 
     function copyCurrentFormWhatsAppText(studentId) {
@@ -5072,13 +5655,15 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function deleteEvaluation(evalId) {
+    async function deleteEvaluation(evalId) {
       if (!confirm('هل أنت متأكد من حذف هذا التقييم والتوصيات من السجل؟')) return;
-      appData.evaluations = appData.evaluations.filter(ev => ev.id !== evalId);
-      if (uiState.evalEditingId === evalId) uiState.evalEditingId = '';
-      saveData();
-      showToast('تم حذف التقييم من السجل', 'warning');
-      renderCurrentPage();
+      try {
+        await deleteDoc(doc(db, 'evaluations', evalId));
+        if (uiState.evalEditingId === evalId) uiState.evalEditingId = '';
+        showToast('تم حذف التقييم من السجل', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function copyEvaluationText(evalId) {
@@ -5090,8 +5675,8 @@
       copyTextToClipboard(msg);
     }
 
-    function openWhatsAppForEvaluation(evalId) {
-      const ev = appData.evaluations.find(x => x.id === evalId);
+    function openWhatsAppForEvaluation(evalId, evalFallback = null) {
+      const ev = appData.evaluations.find(x => x.id === evalId) || evalFallback;
       if (!ev) return;
       const student = appData.students.find(s => s.id === ev.studentId);
       if (!student) return;
@@ -5143,7 +5728,7 @@
       }
     }
 
-    function confirmSendWhatsApp(evalId) {
+    async function confirmSendWhatsApp(evalId) {
       const rawPhone = document.getElementById('wa-phone-inp')?.value || '';
       const msg = document.getElementById('wa-msg-inp')?.value || '';
       const normalized = normalizeWhatsAppPhone(rawPhone);
@@ -5158,17 +5743,17 @@
         return;
       }
 
-      const ev = appData.evaluations.find(x => x.id === evalId);
-      if (ev) {
-        ev.whatsappSentAt = nowDateTimeLabel();
-        saveData();
-      }
-
       const url = `https://wa.me/${encodeURIComponent(normalized)}?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank', 'noopener');
+
+      try {
+        await updateDoc(doc(db, 'evaluations', evalId), { whatsappSentAt: nowDateTimeLabel() });
+      } catch (err) {
+        console.warn('Could not log WhatsApp timestamp:', err);
+      }
+
       closeModal();
       showToast('تم تجهيز الرسالة وفتح واتساب وتسجيل وقت الإرسال');
-      if (currentPage === 'evaluations') renderCurrentPage();
     }
 
     function printSingleEvaluation(evalId) {
@@ -5291,7 +5876,7 @@
     }
 
     // =========================================================================
-    // 9. Student Fees & Installments Page (Class-Scoped Subjects + Discount)
+    // 14. Student Fees & Installments Page
     // =========================================================================
     function getFilteredFeesStudents() {
       const q = (uiState.feeSearch || '').trim().toLowerCase();
@@ -5457,17 +6042,16 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('quick-fee-form').requestSubmit()">حفظ التعديلات</button>
+          <button class="btn btn-primary" id="qf-save-btn" onclick="document.getElementById('quick-fee-form').requestSubmit()">حفظ التعديلات</button>
         `,
         true
       );
       recalcModalFee('qf');
     }
 
-    function saveQuickSubjectsDiscount(e, studentId) {
+    async function saveQuickSubjectsDiscount(e, studentId) {
       e.preventDefault();
-      const st = appData.students.find(s => s.id === studentId);
-      if (!st) return;
+      if (pendingModalSubmit) return;
 
       const subjectIds = [];
       let gross = 0;
@@ -5481,16 +6065,26 @@
       const discountNote = document.getElementById('qf-disc-note').value.trim();
       const calc = calculateDiscountValues(gross, discountType, discountValue);
 
-      st.subjectIds = subjectIds;
-      st.discountType = discountType;
-      st.discountValue = discountValue;
-      st.discountNote = discountNote;
-      st.totalFee = calc.netFee;
+      const btn = document.getElementById('qf-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
 
-      saveData();
-      closeModal();
-      showToast('تم تحديث مواد الطالب والحسم بنجاح');
-      renderCurrentPage();
+      try {
+        await updateDoc(doc(db, 'students', studentId), {
+          subjectIds,
+          discountType,
+          discountValue,
+          discountNote,
+          totalFee: calc.netFee
+        });
+        closeModal();
+        showToast('تم تحديث مواد الطالب والحسم بنجاح');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
     function openPaymentModal(studentId) {
@@ -5522,30 +6116,39 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-success" onclick="document.getElementById('payment-form').requestSubmit()">حفظ الدفعة</button>
+          <button class="btn btn-success" id="pay-save-btn" onclick="document.getElementById('payment-form').requestSubmit()">حفظ الدفعة</button>
         `
       );
       setTimeout(() => document.getElementById('pay-amount')?.focus(), 50);
     }
 
-    function savePayment(e, studentId) {
+    async function savePayment(e, studentId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
       const amount = Number(document.getElementById('pay-amount').value);
       const date = document.getElementById('pay-date').value;
       const note = document.getElementById('pay-note').value.trim();
       if (!amount || amount <= 0) return;
 
-      appData.payments.push({
-        id: uid('pay'),
-        studentId,
-        amount,
-        date,
-        note
-      });
-      saveData();
-      closeModal();
-      showToast('تم تسجيل الدفعة المالية بنجاح');
-      renderCurrentPage();
+      const btn = document.getElementById('pay-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        await setDoc(doc(db, 'payments', uid('pay')), {
+          studentId,
+          amount,
+          date,
+          note
+        });
+        closeModal();
+        showToast('تم تسجيل الدفعة المالية بنجاح');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
     function openPaymentHistoryModal(studentId) {
@@ -5592,13 +6195,16 @@
       );
     }
 
-    function deletePayment(paymentId, studentId) {
+    async function deletePayment(paymentId, studentId) {
       if (!confirm('هل تريد حذف هذه الدفعة؟')) return;
-      appData.payments = appData.payments.filter(p => p.id !== paymentId);
-      saveData();
-      showToast('تم حذف الدفعة', 'warning');
-      openPaymentHistoryModal(studentId);
-      renderCurrentPage();
+      try {
+        await deleteDoc(doc(db, 'payments', paymentId));
+        appData.payments = appData.payments.filter(p => p.id !== paymentId);
+        showToast('تم حذف الدفعة', 'warning');
+        openPaymentHistoryModal(studentId);
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     function exportFeesCSV() {
@@ -5634,7 +6240,7 @@
     }
 
     // =========================================================================
-    // 10. Reports Page (Role-Scoped Report Types + Print & CSV)
+    // 15. Reports Page (PDF & CSV)
     // =========================================================================
     function renderReportsPage(container) {
       const allowedReportTypes = getAllowedReportTypes();
@@ -6378,7 +6984,7 @@
     }
 
     // =========================================================================
-    // 10.5 Users Management Page (Admin Only)
+    // 16. Users Management Page (Firebase Auth + Secondary App + Firestore)
     // =========================================================================
     function getFilteredUsers() {
       const q = (uiState.userSearch || '').trim().toLowerCase();
@@ -6386,7 +6992,7 @@
         if (uiState.userRoleFilter !== 'all' && u.role !== uiState.userRoleFilter) return false;
         if (uiState.userStatusFilter !== 'all' && u.status !== uiState.userStatusFilter) return false;
         if (q) {
-          const hay = `${u.fullName} ${u.username} ${getRoleLabel(u.role)}`.toLowerCase();
+          const hay = `${u.fullName || ''} ${u.username || ''} ${u.email || ''} ${getRoleLabel(u.role)}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -6445,7 +7051,7 @@
 
           <div class="filters-bar">
             <div class="form-group grow">
-              <label class="form-label">بحث (الاسم الكامل أو اسم المستخدم)</label>
+              <label class="form-label">بحث (الاسم الكامل أو اسم المستخدم أو البريد)</label>
               <input type="text" class="form-control" placeholder="اكتب للبحث..." value="${escapeHtml(uiState.userSearch)}"
                 oninput="uiState.userSearch=this.value; renderUsersTableOnly()" />
             </div>
@@ -6493,7 +7099,7 @@
               <tr>
                 <th>#</th>
                 <th>الاسم الكامل</th>
-                <th>اسم المستخدم</th>
+                <th>اسم المستخدم / البريد</th>
                 <th>الدور / الصلاحية</th>
                 <th>الحالة</th>
                 <th>آخر تسجيل دخول</th>
@@ -6516,7 +7122,10 @@
                       <strong>${escapeHtml(u.fullName)}</strong>
                       ${isSelf ? '<span class="badge badge-primary">أنت</span>' : ''}
                     </td>
-                    <td dir="ltr" style="text-align:right;"><strong>${escapeHtml(u.username)}</strong></td>
+                    <td dir="ltr" style="text-align:right;">
+                      <strong>${escapeHtml(u.username)}</strong>
+                      ${u.email && !isVirtualEmail(u.email) ? `<div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(u.email)}</div>` : ''}
+                    </td>
                     <td><span class="badge ${getRoleBadgeClass(u.role)}">${escapeHtml(getRoleLabel(u.role))}</span></td>
                     <td>
                       ${u.status === 'active'
@@ -6563,8 +7172,15 @@
               </div>
               <div class="form-group">
                 <label class="form-label">اسم المستخدم (لتسجيل الدخول) *</label>
-                <input type="text" id="usr-username" class="form-control" dir="ltr" required placeholder="مثال: teacher1" value="${user ? escapeHtml(user.username) : ''}" />
+                <input type="text" id="usr-username" class="form-control" dir="ltr" required ${user ? 'disabled' : ''} placeholder="مثال: teacher1" value="${user ? escapeHtml(user.username) : ''}" />
+                ${user ? '<small style="color:var(--text-muted);font-size:0.75rem;">اسم المستخدم مرتبط بحساب الدخول ولا يمكن تغييره</small>' : ''}
               </div>
+              ${!user ? `
+                <div class="form-group">
+                  <label class="form-label">البريد الإلكتروني (اختياري)</label>
+                  <input type="email" id="usr-email" class="form-control" dir="ltr" placeholder="اتركه فارغاً للدخول باسم المستخدم فقط" />
+                </div>
+              ` : ''}
               <div class="form-group">
                 <label class="form-label">الدور / الصلاحية *</label>
                 <select id="usr-role" class="form-control" ${isLastAdmin ? 'disabled' : ''}>
@@ -6585,175 +7201,185 @@
               </div>
             </div>
 
-            <div class="grid-2" style="gap:0.75rem;margin-top:0.85rem;">
-              <div class="form-group">
-                <label class="form-label">${user ? 'كلمة المرور الجديدة (اختياري)' : 'كلمة المرور *'}</label>
-                <div class="password-wrap">
-                  <input type="password" id="usr-password" class="form-control" ${user ? '' : 'required'} minlength="4"
-                    placeholder="${user ? 'اتركه فارغاً للإبقاء على الحالية' : '4 أحرف على الأقل'}" />
-                  <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('usr-password', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
+            ${!user ? `
+              <div class="grid-2" style="gap:0.75rem;margin-top:0.85rem;">
+                <div class="form-group">
+                  <label class="form-label">كلمة المرور (6 أحرف على الأقل) *</label>
+                  <div class="password-wrap">
+                    <input type="password" id="usr-password" class="form-control" required minlength="6" placeholder="6 أحرف على الأقل" />
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('usr-password', this)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">تأكيد كلمة المرور *</label>
+                  <input type="password" id="usr-password-confirm" class="form-control" required minlength="6" placeholder="أعد كتابة كلمة المرور" />
                 </div>
               </div>
-              <div class="form-group">
-                <label class="form-label">${user ? 'تأكيد كلمة المرور الجديدة' : 'تأكيد كلمة المرور *'}</label>
-                <input type="password" id="usr-password-confirm" class="form-control" ${user ? '' : 'required'} minlength="4"
-                  placeholder="أعد كتابة كلمة المرور" />
-              </div>
-            </div>
+            ` : ''}
           </form>
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('user-form').requestSubmit()">حفظ المستخدم</button>
+          <button class="btn btn-primary" id="usr-save-btn" onclick="document.getElementById('user-form').requestSubmit()">حفظ المستخدم</button>
         `,
         true
       );
       setTimeout(() => document.getElementById('usr-fullname')?.focus(), 50);
     }
 
-    function saveUser(e, userId) {
+    async function saveUser(e, userId) {
       e.preventDefault();
+      if (pendingModalSubmit) return;
+
       const fullName = document.getElementById('usr-fullname').value.trim();
       const username = document.getElementById('usr-username').value.trim();
       const role = document.getElementById('usr-role').value;
       const status = document.getElementById('usr-status').value;
-      const password = document.getElementById('usr-password').value;
-      const passwordConfirm = document.getElementById('usr-password-confirm').value;
 
       if (!fullName || !username) {
         showToast('يرجى إدخال الاسم الكامل واسم المستخدم', 'warning');
         return;
       }
-      if (/\s/.test(username)) {
-        showToast('اسم المستخدم يجب أن يكون بدون مسافات', 'warning');
-        return;
+
+      const btn = document.getElementById('usr-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        if (userId) {
+          const user = appData.users.find(u => u.id === userId);
+          if (!user) return;
+          const isSelf = currentUser && user.id === currentUser.id;
+          const isLastActiveAdmin = user.role === 'admin' && user.status === 'active' && countActiveAdmins() <= 1;
+
+          if (isSelf && status === 'disabled') {
+            showToast('لا يمكنك تعطيل حسابك المسجل دخوله حالياً', 'error');
+            return;
+          }
+          if (isLastActiveAdmin && (role !== 'admin' || status !== 'active')) {
+            showToast('لا يمكن إلغاء صلاحية أو تعطيل آخر مدير نظام فعّال', 'error');
+            return;
+          }
+
+          await updateDoc(doc(db, 'users', userId), { fullName, role, status });
+          if (isSelf) {
+            currentUser = { ...currentUser, fullName, role, status };
+            applyRolePermissionsUI();
+          }
+          showToast('تم تحديث بيانات المستخدم بنجاح');
+        } else {
+          if (/\s/.test(username)) {
+            showToast('اسم المستخدم يجب أن يكون بدون مسافات', 'warning');
+            return;
+          }
+          const duplicate = appData.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+          if (duplicate) {
+            showToast(`اسم المستخدم "${username}" مستخدم بالفعل، يرجى اختيار اسم آخر`, 'error');
+            return;
+          }
+
+          const customEmail = (document.getElementById('usr-email')?.value || '').trim().toLowerCase();
+          const authEmail = customEmail || usernameToAuthEmail(username);
+          const password = document.getElementById('usr-password').value;
+          const passwordConfirm = document.getElementById('usr-password-confirm').value;
+
+          if (password.length < 6) {
+            showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل (متطلب Firebase Auth)', 'warning');
+            return;
+          }
+          if (password !== passwordConfirm) {
+            showToast('كلمتا المرور غير متطابقتين', 'warning');
+            return;
+          }
+
+          // Use a Secondary Firebase App instance so the Admin remains logged in
+          const secAppName = 'Secondary_' + Date.now();
+          const secApp = initializeApp(firebaseConfig, secAppName);
+          const secAuth = getAuth(secApp);
+
+          try {
+            const cred = await createUserWithEmailAndPassword(secAuth, authEmail, password);
+            const newUid = cred.user.uid;
+            await setDoc(doc(db, 'users', newUid), {
+              fullName,
+              username,
+              email: authEmail,
+              role,
+              status,
+              isDefaultPassword: false,
+              createdAt: new Date().toISOString(),
+              lastLoginAt: ''
+            });
+            await signOut(secAuth);
+          } finally {
+            await deleteApp(secApp).catch(() => {});
+          }
+
+          showToast(`تم إنشاء حساب المستخدم "${username}" في Firebase Auth و Firestore بنجاح`);
+        }
+        closeModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
       }
-
-      const duplicate = appData.users.find(u => u.id !== userId && u.username.toLowerCase() === username.toLowerCase());
-      if (duplicate) {
-        showToast(`اسم المستخدم "${username}" مستخدم بالفعل، يرجى اختيار اسم آخر`, 'error');
-        return;
-      }
-
-      if (!userId || password !== '' || passwordConfirm !== '') {
-        if (password.length < 4) {
-          showToast('كلمة المرور يجب أن تكون 4 أحرف على الأقل', 'warning');
-          return;
-        }
-        if (password !== passwordConfirm) {
-          showToast('كلمتا المرور غير متطابقتين', 'warning');
-          return;
-        }
-      }
-
-      if (userId) {
-        const user = appData.users.find(u => u.id === userId);
-        if (!user) return;
-        const isSelf = currentUser && user.id === currentUser.id;
-        const isLastActiveAdmin = user.role === 'admin' && user.status === 'active' && countActiveAdmins() <= 1;
-
-        if (isSelf && status === 'disabled') {
-          showToast('لا يمكنك تعطيل حسابك المسجل دخوله حالياً', 'error');
-          return;
-        }
-        if (isLastActiveAdmin && (role !== 'admin' || status !== 'active')) {
-          showToast('لا يمكن إلغاء صلاحية أو تعطيل آخر مدير نظام فعّال', 'error');
-          return;
-        }
-
-        user.fullName = fullName;
-        user.username = username;
-        user.role = role;
-        user.status = status;
-        if (password !== '') {
-          const salt = generateSalt();
-          user.passwordSalt = salt;
-          user.passwordHash = hashPassword(password, salt);
-          user.isDefaultPassword = false;
-        }
-        if (isSelf) currentUser = user;
-        showToast('تم تحديث بيانات المستخدم بنجاح');
-      } else {
-        const salt = generateSalt();
-        appData.users.push({
-          id: uid('usr'),
-          fullName,
-          username,
-          role,
-          status,
-          passwordSalt: salt,
-          passwordHash: hashPassword(password, salt),
-          isDefaultPassword: false,
-          createdAt: new Date().toISOString(),
-          lastLoginAt: ''
-        });
-        showToast(`تم إضافة المستخدم "${username}" بنجاح`);
-      }
-
-      saveData();
-      closeModal();
-      applyRolePermissionsUI();
-      renderCurrentPage();
     }
 
     function openChangeUserPasswordModal(userId) {
       const user = appData.users.find(u => u.id === userId);
       if (!user) return;
+      const me = getCurrentUser();
+      if (me && user.id === me.id) {
+        openMyPasswordModal();
+        return;
+      }
+
+      const hasRealEmail = user.email && !isVirtualEmail(user.email);
       openModal(
-        `تغيير كلمة المرور للمستخدم: ${user.fullName} (${user.username})`,
+        `إدارة كلمة مرور: ${user.fullName} (${user.username})`,
         `
-          <form id="admin-pass-form" onsubmit="saveChangedUserPassword(event, '${userId}')">
-            <div class="form-group">
-              <label class="form-label">كلمة المرور الجديدة (4 أحرف على الأقل) *</label>
-              <div class="password-wrap">
-                <input type="password" id="adm-new-pass" class="form-control" required minlength="4" />
-                <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('adm-new-pass', this)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-              </div>
+          <div style="padding:0.85rem;background:var(--info-light);border:1px solid #bae6fd;border-radius:8px;font-size:0.86rem;color:#0369a1;line-height:1.65;">
+            لأسباب أمنية في <strong>Firebase Authentication</strong>، لا يمكن لواجهة المتصفح تغيير كلمة مرور مستخدم آخر مباشرة بدون <strong>Cloud Functions (Firebase Admin SDK)</strong>.
+          </div>
+
+          ${hasRealEmail ? `
+            <div style="padding:0.85rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:0.86rem;">
+              يمتلك هذا المستخدم بريداً إلكترونياً حقيقياً (<strong dir="ltr">${escapeHtml(user.email)}</strong>). يمكنك إرسال رابط إعادة تعيين كلمة المرور إلى بريده مباشرة.
             </div>
-            <div class="form-group" style="margin-top:0.75rem;">
-              <label class="form-label">تأكيد كلمة المرور الجديدة *</label>
-              <input type="password" id="adm-confirm-pass" class="form-control" required minlength="4" />
+          ` : `
+            <div style="padding:0.85rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:0.84rem;color:var(--secondary);line-height:1.6;">
+              <strong>الخيارات المتاحة لهذا الحساب:</strong><br>
+              1. يمكنك تغيير كلمة مروره من <strong>Firebase Console &larr; Authentication &larr; Users</strong>.<br>
+              2. أو تعطيل الحساب مؤقتاً من جدول المستخدمين ومنعه من الدخول فوراً.<br>
+              3. أو نشر دالة Cloud Function لإدارة كلمات المرور برمجياً من لوحة المدير.
             </div>
-          </form>
+          `}
         `,
         `
-          <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
-          <button class="btn btn-primary" onclick="document.getElementById('admin-pass-form').requestSubmit()">تحديث كلمة المرور</button>
+          <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          ${hasRealEmail ? `<button class="btn btn-primary" id="send-reset-btn" onclick="sendResetEmailForUser('${escapeHtml(user.email)}')">إرسال رابط إعادة التعيين بالبريد</button>` : ''}
         `
       );
-      setTimeout(() => document.getElementById('adm-new-pass')?.focus(), 50);
     }
 
-    function saveChangedUserPassword(e, userId) {
-      e.preventDefault();
-      const user = appData.users.find(u => u.id === userId);
-      if (!user) return;
-      const newPass = document.getElementById('adm-new-pass').value;
-      const confirmPass = document.getElementById('adm-confirm-pass').value;
-
-      if (newPass.length < 4) {
-        showToast('كلمة المرور يجب أن تكون 4 أحرف على الأقل', 'warning');
-        return;
+    async function sendResetEmailForUser(email) {
+      const btn = document.getElementById('send-reset-btn');
+      if (btn) btn.disabled = true;
+      try {
+        await sendPasswordResetEmail(auth, email);
+        closeModal();
+        showToast(`تم إرسال رابط إعادة تعيين كلمة المرور إلى ${email}`);
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
-      if (newPass !== confirmPass) {
-        showToast('كلمتا المرور غير متطابقتين', 'warning');
-        return;
-      }
-
-      const salt = generateSalt();
-      user.passwordSalt = salt;
-      user.passwordHash = hashPassword(newPass, salt);
-      user.isDefaultPassword = false;
-      saveData();
-      closeModal();
-      showToast(`تم تغيير كلمة مرور المستخدم (${user.username}) بنجاح`);
     }
 
-    function toggleUserStatus(userId) {
+    async function toggleUserStatus(userId) {
       const user = appData.users.find(u => u.id === userId);
       if (!user) return;
       const me = getCurrentUser();
@@ -6766,13 +7392,16 @@
         return;
       }
 
-      user.status = user.status === 'active' ? 'disabled' : 'active';
-      saveData();
-      showToast(user.status === 'active' ? `تم تفعيل حساب "${user.username}"` : `تم تعطيل حساب "${user.username}"`, user.status === 'active' ? 'success' : 'warning');
-      renderCurrentPage();
+      const nextStatus = user.status === 'active' ? 'disabled' : 'active';
+      try {
+        await updateDoc(doc(db, 'users', userId), { status: nextStatus });
+        showToast(nextStatus === 'active' ? `تم تفعيل حساب "${user.username}"` : `تم تعطيل حساب "${user.username}"`, nextStatus === 'active' ? 'success' : 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
-    function deleteUser(userId) {
+    async function deleteUser(userId) {
       const user = appData.users.find(u => u.id === userId);
       if (!user) return;
       const me = getCurrentUser();
@@ -6784,26 +7413,28 @@
         showToast('لا يمكن حذف آخر مدير نظام فعّال', 'error');
         return;
       }
-      if (!confirm(`هل أنت متأكد من حذف المستخدم "${user.fullName}" (${user.username}) نهائياً؟`)) return;
+      if (!confirm(`هل أنت متأكد من حذف ملف المستخدم "${user.fullName}" (${user.username}) من النظام؟\nملاحظة: سيتم منعه من الدخول فوراً، ولحذف بيانات دخوله نهائياً من Auth يمكنك حذفه من Firebase Console.`)) return;
 
-      appData.users = appData.users.filter(u => u.id !== userId);
-      saveData();
-      showToast('تم حذف المستخدم', 'warning');
-      renderCurrentPage();
+      try {
+        await deleteDoc(doc(db, 'users', userId));
+        showToast('تم حذف المستخدم ومنعه من الدخول إلى النظام', 'warning');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
     // =========================================================================
-    // 11. Settings & Backup / Restore Page
+    // 17. Settings, Backup/Restore (JSON -> Firestore), Sample Data & Reset
     // =========================================================================
     function renderSettings(container) {
       container.innerHTML = `
         <div class="grid-2">
           <div class="card">
             <div class="card-header">
-              <div class="card-title">النسخ الاحتياطي والاستعادة (مهم جداً)</div>
+              <div class="card-title">النسخ الاحتياطي والاستعادة السحابية</div>
             </div>
             <p style="font-size:0.9rem;color:var(--secondary);margin-bottom:1rem;">
-              يتم حفظ جميع بياناتك تلقائياً داخل المتصفح (بما في ذلك حسابات المستخدمين والصلاحيات). لتجنب فقدان البيانات عند مسح بيانات المتصفح أو لنقل النظام إلى جهاز آخر، قم بتصدير نسخة احتياطية بملف JSON بشكل دوري.
+              يتم حفظ ومزامنة جميع بياناتك تلقائياً في <strong>Cloud Firestore</strong> مع دعم العمل دون اتصال بالإنترنت (Offline Persistence). يمكنك تصدير نسخة احتياطية كاملة بصيغة JSON أو استعادة نسخة قديمة من النظام السابق إلى السحابة مباشرة.
             </p>
             <div style="display:flex;flex-direction:column;gap:0.75rem;">
               <button class="btn btn-primary" onclick="exportBackupJSON()">
@@ -6813,7 +7444,7 @@
 
               <label class="btn btn-success" style="cursor:pointer;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                استعادة نسخة احتياطية من ملف (JSON)
+                استعادة نسخة احتياطية من ملف (JSON) إلى Firestore
                 <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" />
               </label>
             </div>
@@ -6853,7 +7484,7 @@
                 يُستخدم رمز الدولة لتحويل الأرقام المحلية التي تبدأ بـ (0) مثل 0933112233 إلى الصيغة الدولية تلقائياً عند إرسال التوصيات عبر واتساب.
               </div>
               <div>
-                <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+                <button type="submit" id="set-save-btn" class="btn btn-primary">حفظ الإعدادات</button>
               </div>
             </form>
           </div>
@@ -6861,22 +7492,33 @@
       `;
     }
 
-    function saveSettings(e) {
+    async function saveSettings(e) {
       e.preventDefault();
-      appData.settings.schoolName = document.getElementById('set-school-name').value.trim() || 'المدرسة';
-      appData.settings.academicYear = document.getElementById('set-academic-year').value.trim();
-      appData.settings.currency = document.getElementById('set-currency').value.trim();
+      const btn = document.getElementById('set-save-btn');
+      if (btn) btn.disabled = true;
+
       const rawCode = document.getElementById('set-wa-code').value.replace(/\D/g, '');
-      appData.settings.whatsappCountryCode = rawCode || '963';
-      saveData();
-      showToast('تم حفظ إعدادات المدرسة والواتساب');
-      renderCurrentPage();
+      const updated = {
+        schoolName: document.getElementById('set-school-name').value.trim() || 'المدرسة',
+        academicYear: document.getElementById('set-academic-year').value.trim(),
+        currency: document.getElementById('set-currency').value.trim(),
+        whatsappCountryCode: rawCode || '963'
+      };
+
+      try {
+        await setDoc(doc(db, 'settings', 'general'), updated, { merge: true });
+        showToast('تم حفظ إعدادات المدرسة والواتساب في السحابة');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function exportBackupJSON() {
       const payload = {
         exportedAt: new Date().toISOString(),
-        version: '3.4',
+        version: '4.0-firebase',
         data: appData
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -6891,63 +7533,126 @@
       showToast('تم تحميل ملف النسخة الاحتياطية (JSON)');
     }
 
-    function importBackupJSON(event) {
+    async function collectDeleteSchoolCollectionsOps() {
+      const cols = ['classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations', 'payments'];
+      const ops = [];
+      for (const colName of cols) {
+        const snap = await getDocs(collection(db, colName));
+        snap.docs.forEach(d => {
+          ops.push({ type: 'delete', ref: d.ref });
+        });
+      }
+      return ops;
+    }
+
+    async function buildWriteNormalizedSchoolOps(normalized) {
+      const ops = [
+        { type: 'set', ref: doc(db, 'settings', 'general'), data: normalized.settings }
+      ];
+
+      normalized.classes.forEach(c => {
+        const { id, ...rest } = c;
+        ops.push({ type: 'set', ref: doc(db, 'classes', id), data: rest });
+      });
+
+      normalized.subjects.forEach(s => {
+        const { id, ...rest } = s;
+        ops.push({ type: 'set', ref: doc(db, 'subjects', id), data: rest });
+      });
+
+      normalized.studyPlans.forEach(p => {
+        const { id, ...rest } = p;
+        ops.push({ type: 'set', ref: doc(db, 'studyPlans', id), data: rest });
+      });
+
+      normalized.students.forEach(st => {
+        const { id, ...rest } = st;
+        ops.push({ type: 'set', ref: doc(db, 'students', id), data: rest });
+      });
+
+      Object.keys(normalized.attendance).forEach(dateKey => {
+        const records = normalized.attendance[dateKey];
+        if (records && typeof records === 'object') {
+          ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: { records } });
+        }
+      });
+
+      Object.keys(normalized.grades).forEach(stId => {
+        const subjectsMap = normalized.grades[stId];
+        if (subjectsMap && typeof subjectsMap === 'object') {
+          ops.push({ type: 'set', ref: doc(db, 'grades', stId), data: { subjects: subjectsMap } });
+        }
+      });
+
+      normalized.evaluations.forEach(ev => {
+        const { id, ...rest } = ev;
+        ops.push({ type: 'set', ref: doc(db, 'evaluations', id), data: rest });
+      });
+
+      normalized.payments.forEach(p => {
+        const { id, ...rest } = p;
+        ops.push({ type: 'set', ref: doc(db, 'payments', id), data: rest });
+      });
+
+      return ops;
+    }
+
+    async function importBackupJSON(event) {
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
           const candidate = parsed.data ? parsed.data : parsed;
           if (!candidate || !Array.isArray(candidate.classes) || !Array.isArray(candidate.students)) {
             throw new Error('صيغة الملف غير صالحة');
           }
-          if (!confirm('سيتم استبدال جميع البيانات الحالية (بما فيها المستخدمون) بالبيانات الموجودة في النسخة الاحتياطية. هل تريد المتابعة؟')) {
+          if (!confirm('سيتم استبدال جميع البيانات المدرسية الحالية في السحابة بالبيانات الموجودة في النسخة الاحتياطية (مع الإبقاء على حسابات Firebase Auth الحالية). هل تريد المتابعة؟')) {
             event.target.value = '';
             return;
           }
-          appData = normalizeAppData(candidate);
+
+          showToast('جارٍ رفع واستعادة البيانات إلى Cloud Firestore...', 'warning');
+          const normalized = normalizeAppData(candidate);
+          const deleteOps = await collectDeleteSchoolCollectionsOps();
+          const writeOps = await buildWriteNormalizedSchoolOps(normalized);
+          await commitBatchOps([...deleteOps, ...writeOps]);
+
           uiState.subjectClassId = '';
           uiState.planClassId = '';
           uiState.planSubjectId = '';
           uiState.planStatus = 'all';
           uiState.planSearch = '';
-          uiState.gradeClassId = appData.classes[0]?.id || '';
+          uiState.gradeClassId = normalized.classes[0]?.id || '';
           uiState.gradeSubjectId = '';
           uiState.evalClassId = '';
           uiState.evalSectionId = '';
           uiState.evalSearch = '';
-          uiState.evalStudentId = appData.students[0]?.id || '';
+          uiState.evalStudentId = normalized.students[0]?.id || '';
           uiState.evalSubjectId = 'all';
           uiState.evalEditingId = '';
-          uiState.reportClassId = appData.classes[0]?.id || '';
+          uiState.reportClassId = normalized.classes[0]?.id || '';
           uiState.reportSubjectId = 'all';
-          uiState.reportStudentId = appData.students[0]?.id || '';
+          uiState.reportStudentId = normalized.students[0]?.id || '';
           uiState.reportStudentSubjectId = 'all';
-          saveData();
 
-          const stillValid = currentUser && appData.users.some(u => u.id === currentUser.id && u.status === 'active');
-          if (!stillValid) {
-            showToast('تم استعادة النسخة الاحتياطية بنجاح! يرجى تسجيل الدخول بحساب من النسخة المستعادة');
-            logout(true);
-          } else {
-            showToast('تم استعادة النسخة الاحتياطية بنجاح!');
-            applyRolePermissionsUI();
-            navigate('dashboard');
-          }
+          showToast('تم استعادة النسخة الاحتياطية إلى Cloud Firestore بنجاح!');
+          navigate('dashboard');
         } catch (err) {
-          showToast('فشل استيراد الملف: تأكد أنه ملف نسخة احتياطية JSON صحيح', 'error');
+          console.error(err);
+          showToast('فشل استيراد الملف: تأكد أنه ملف نسخة احتياطية JSON صحيح وأنك تمتلك صلاحية المدير', 'error');
         }
         event.target.value = '';
       };
       reader.readAsText(file, 'UTF-8');
     }
 
-    function loadSampleData() {
-      if (appData.students.length > 0 && !confirm('سيؤدي هذا إلى استبدال البيانات المدرسية الحالية ببيانات تجريبية (مع الإبقاء على حسابات المستخدمين). هل أنت متأكد؟')) {
+    async function loadSampleData() {
+      if (appData.students.length > 0 && !confirm('سيؤدي هذا إلى استبدال البيانات المدرسية الحالية في Firestore ببيانات تجريبية (مع الإبقاء على حسابات المستخدمين). هل أنت متأكد؟')) {
         return;
       }
-      const preservedUsers = appData.users && appData.users.length ? appData.users : [createDefaultAdminUser()];
+
       const c9 = uid('cls'), c10 = uid('cls');
       const s9a = uid('sec'), s9b = uid('sec'), s10a = uid('sec');
       const st1 = uid('st'), st2 = uid('st'), st3 = uid('st'), st4 = uid('st');
@@ -6980,7 +7685,6 @@
         defaultMaxScore: 25,
         exams: createDefaultExams(25)
       };
-
       const sub10Math = {
         id: uid('sub'),
         classId: c10,
@@ -7013,104 +7717,68 @@
         exams: createDefaultExams(20)
       };
 
-      const subjects = [sub9Math, sub9Phys, sub9Sci, sub10Math, sub10Phys, sub10Chem];
-
-      const studyPlans = [
-        {
-          id: uid('pln'),
-          classId: c9,
-          subjectId: sub9Math.id,
-          weekLabel: 'الأسبوع الأول',
-          dateFrom: addDaysISO(today, -7),
-          dateTo: addDaysISO(today, -1),
-          topic: 'مجموعة الأعداد الحقيقية والعمليات الحسابية',
-          sessionsCount: 4,
-          status: 'completed',
-          notes: 'حل تمارين الكتاب الصفحات 10 - 15'
-        },
-        {
-          id: uid('pln'),
-          classId: c9,
-          subjectId: sub9Math.id,
-          weekLabel: 'الأسبوع الثاني',
-          dateFrom: today,
-          dateTo: addDaysISO(today, 6),
-          topic: 'المتطابقات الشهيرة والتحليل إلى جداء عوامل',
-          sessionsCount: 4,
-          status: 'in_progress',
-          notes: 'إعداد ورقة عمل للطلاب مع واجب منزلي'
-        },
-        {
-          id: uid('pln'),
-          classId: c9,
-          subjectId: sub9Phys.id,
-          weekLabel: 'الأسبوع الثاني',
-          dateFrom: today,
-          dateTo: addDaysISO(today, 6),
-          topic: 'الحركة المستقيمة المنتظمة والسرعة',
-          sessionsCount: 3,
-          status: 'in_progress',
-          notes: 'تجربة عملية في المخبر'
-        },
-        {
-          id: uid('pln'),
-          classId: c10,
-          subjectId: sub10Math.id,
-          weekLabel: 'الأسبوع الثالث',
-          dateFrom: addDaysISO(today, 7),
-          dateTo: addDaysISO(today, 13),
-          topic: 'التوابع العددية ومجموعة التعريف',
-          sessionsCount: 5,
-          status: 'pending',
-          notes: 'تجهيز تمارين تقوية إضافية'
-        }
-      ];
-
-      const evaluations = [
-        {
-          id: uid('ev'),
-          studentId: st1,
-          date: today,
-          subjectId: 'all',
-          subjectNameSnapshot: '',
-          percentage: 94,
-          ratingLabel: 'ممتاز',
-          evaluationText: 'أداء أكاديمي ممتاز للطالب أحمد محمود العلي بمعدل عام 94% (تقدير: ممتاز)، مما يدل على التزام واضح واجتهاد متواصل وتفوق في جميع المواد.',
-          recommendations: '- تعزيز التفوق في (رياضيات، فيزياء وكيمياء، علوم طبيعية) وتشجيعه على الاستمرار بهذا المستوى.\n- الاستمرار في تنظيم الوقت والمشاركة الفعالة في الحصص.',
-          includeGradesInMsg: true,
-          whatsappSentAt: null,
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: uid('ev'),
-          studentId: st3,
-          date: today,
-          subjectId: 'all',
-          subjectNameSnapshot: '',
-          percentage: 74.3,
-          ratingLabel: 'جيد',
-          evaluationText: 'مستوى الطالب عمر طارق الخطيب جيد بمعدل عام 74.3% (تقدير: جيد)، مع الحاجة إلى مزيد من التركيز في التمارين التطبيقية.',
-          recommendations: '- تخصيص وقت إضافي لمراجعة الدروس الأساسية في الرياضيات والفيزياء.\n- الالتزام بالحضور اليومي وتجنب الغيابات.',
-          includeGradesInMsg: true,
-          whatsappSentAt: null,
-          createdAt: new Date().toISOString()
-        }
-      ];
-
-      appData = {
+      const sampleNormalized = {
         settings: {
           schoolName: 'مدرسة المستقبل النموذجية',
           academicYear: '2026 - 2027',
           currency: 'ل.س',
           whatsappCountryCode: '963'
         },
-        users: preservedUsers,
         classes: [
           { id: c9, name: 'الصف التاسع', sections: [{ id: s9a, name: 'أ' }, { id: s9b, name: 'ب' }] },
           { id: c10, name: 'الصف العاشر', sections: [{ id: s10a, name: 'أ' }] }
         ],
-        subjects,
-        studyPlans,
+        subjects: [sub9Math, sub9Phys, sub9Sci, sub10Math, sub10Phys, sub10Chem],
+        studyPlans: [
+          {
+            id: uid('pln'),
+            classId: c9,
+            subjectId: sub9Math.id,
+            weekLabel: 'الأسبوع الأول',
+            dateFrom: addDaysISO(today, -7),
+            dateTo: addDaysISO(today, -1),
+            topic: 'مجموعة الأعداد الحقيقية والعمليات الحسابية',
+            sessionsCount: 4,
+            status: 'completed',
+            notes: 'حل تمارين الكتاب الصفحات 10 - 15'
+          },
+          {
+            id: uid('pln'),
+            classId: c9,
+            subjectId: sub9Math.id,
+            weekLabel: 'الأسبوع الثاني',
+            dateFrom: today,
+            dateTo: addDaysISO(today, 6),
+            topic: 'المتطابقات الشهيرة والتحليل إلى جداء عوامل',
+            sessionsCount: 4,
+            status: 'in_progress',
+            notes: 'إعداد ورقة عمل للطلاب مع واجب منزلي'
+          },
+          {
+            id: uid('pln'),
+            classId: c9,
+            subjectId: sub9Phys.id,
+            weekLabel: 'الأسبوع الثاني',
+            dateFrom: today,
+            dateTo: addDaysISO(today, 6),
+            topic: 'الحركة المستقيمة المنتظمة والسرعة',
+            sessionsCount: 3,
+            status: 'in_progress',
+            notes: 'تجربة عملية في المخبر'
+          },
+          {
+            id: uid('pln'),
+            classId: c10,
+            subjectId: sub10Math.id,
+            weekLabel: 'الأسبوع الثالث',
+            dateFrom: addDaysISO(today, 7),
+            dateTo: addDaysISO(today, 13),
+            topic: 'التوابع العددية ومجموعة التعريف',
+            sessionsCount: 5,
+            status: 'pending',
+            notes: 'تجهيز تمارين تقوية إضافية'
+          }
+        ],
         students: [
           {
             id: st1,
@@ -7188,7 +7856,36 @@
             [sub10Chem.id]: { ex_1: 18, ex_2: 19, ex_3: 17, ex_4: 20 }
           }
         },
-        evaluations,
+        evaluations: [
+          {
+            id: uid('ev'),
+            studentId: st1,
+            date: today,
+            subjectId: 'all',
+            subjectNameSnapshot: '',
+            percentage: 94,
+            ratingLabel: 'ممتاز',
+            evaluationText: 'أداء أكاديمي ممتاز للطالب أحمد محمود العلي بمعدل عام 94% (تقدير: ممتاز)، مما يدل على التزام واضح واجتهاد متواصل وتفوق في جميع المواد.',
+            recommendations: '- تعزيز التفوق في (رياضيات، فيزياء وكيمياء، علوم طبيعية) وتشجيعه على الاستمرار بهذا المستوى.\n- الاستمرار في تنظيم الوقت والمشاركة الفعالة في الحصص.',
+            includeGradesInMsg: true,
+            whatsappSentAt: null,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: uid('ev'),
+            studentId: st3,
+            date: today,
+            subjectId: 'all',
+            subjectNameSnapshot: '',
+            percentage: 74.3,
+            ratingLabel: 'جيد',
+            evaluationText: 'مستوى الطالب عمر طارق الخطيب جيد بمعدل عام 74.3% (تقدير: جيد)، مع الحاجة إلى مزيد من التركيز في التمارين التطبيقية.',
+            recommendations: '- تخصيص وقت إضافي لمراجعة الدروس الأساسية في الرياضيات والفيزياء.\n- الالتزام بالحضور اليومي وتجنب الغيابات.',
+            includeGradesInMsg: true,
+            whatsappSentAt: null,
+            createdAt: new Date().toISOString()
+          }
+        ],
         payments: [
           { id: uid('pay'), studentId: st1, amount: 369000, date: today, note: 'سداد القسط الصافي كاملاً' },
           { id: uid('pay'), studentId: st2, amount: 150000, date: today, note: 'دفعة أولى' },
@@ -7196,67 +7893,166 @@
         ]
       };
 
-      uiState.subjectClassId = '';
-      uiState.planClassId = '';
-      uiState.planSubjectId = '';
-      uiState.planStatus = 'all';
-      uiState.planSearch = '';
-      uiState.gradeClassId = c9;
-      uiState.gradeSectionId = '';
-      uiState.gradeSubjectId = sub9Math.id;
-      uiState.evalClassId = '';
-      uiState.evalSectionId = '';
-      uiState.evalSearch = '';
-      uiState.evalStudentId = st1;
-      uiState.evalSubjectId = 'all';
-      uiState.evalEditingId = '';
-      uiState.reportClassId = c9;
-      uiState.reportSubjectId = sub9Math.id;
-      uiState.reportStudentId = st1;
-      uiState.reportStudentSubjectId = 'all';
+      try {
+        showToast('جارٍ تحميل البيانات التجريبية إلى السحابة...', 'warning');
+        const deleteOps = await collectDeleteSchoolCollectionsOps();
+        const writeOps = await buildWriteNormalizedSchoolOps(sampleNormalized);
+        await commitBatchOps([...deleteOps, ...writeOps]);
 
-      saveData();
-      showToast('تم تحميل البيانات التجريبية مع التقييمات والتوصيات');
-      navigate('dashboard');
+        uiState.subjectClassId = '';
+        uiState.planClassId = '';
+        uiState.planSubjectId = '';
+        uiState.planStatus = 'all';
+        uiState.planSearch = '';
+        uiState.gradeClassId = c9;
+        uiState.gradeSectionId = '';
+        uiState.gradeSubjectId = sub9Math.id;
+        uiState.evalClassId = '';
+        uiState.evalSectionId = '';
+        uiState.evalSearch = '';
+        uiState.evalStudentId = st1;
+        uiState.evalSubjectId = 'all';
+        uiState.evalEditingId = '';
+        uiState.reportClassId = c9;
+        uiState.reportSubjectId = sub9Math.id;
+        uiState.reportStudentId = st1;
+        uiState.reportStudentSubjectId = 'all';
+
+        showToast('تم تحميل البيانات التجريبية في Firestore بنجاح');
+        navigate('dashboard');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
-    function resetAllData() {
-      if (!confirm('تحذير: سيتم مسح جميع الصفوف والمواد والخطة الدراسية والطلاب والدرجات والتقييمات والأقساط نهائياً (مع الإبقاء على حسابات المستخدمين)! هل تريد المتابعة؟')) return;
-      const preservedUsers = appData.users && appData.users.length ? appData.users : [createDefaultAdminUser()];
-      appData = createDefaultData();
-      appData.users = preservedUsers;
+    async function resetAllData() {
+      if (!confirm('تحذير: سيتم مسح جميع الصفوف والمواد والخطة الدراسية والطلاب والدرجات والتقييمات والأقساط نهائياً من السحابة (مع الإبقاء على حسابات المستخدمين)! هل تريد المتابعة؟')) return;
 
-      uiState.subjectClassId = '';
-      uiState.planClassId = '';
-      uiState.planSubjectId = '';
-      uiState.planStatus = 'all';
-      uiState.planSearch = '';
-      uiState.gradeClassId = '';
-      uiState.gradeSectionId = '';
-      uiState.gradeSubjectId = '';
-      uiState.evalClassId = '';
-      uiState.evalSectionId = '';
-      uiState.evalSearch = '';
-      uiState.evalStudentId = '';
-      uiState.evalSubjectId = 'all';
-      uiState.evalEditingId = '';
-      uiState.reportClassId = '';
-      uiState.reportSectionId = '';
-      uiState.reportSubjectId = 'all';
-      uiState.reportStudentId = '';
-      uiState.reportStudentSubjectId = 'all';
-      saveData();
-      showToast('تم تصفير البيانات المدرسية بالكامل', 'warning');
-      navigate('dashboard');
+      try {
+        const deleteOps = await collectDeleteSchoolCollectionsOps();
+        const resetSettingsOp = { type: 'set', ref: doc(db, 'settings', 'general'), data: createDefaultSettings() };
+        await commitBatchOps([...deleteOps, resetSettingsOp]);
+
+        uiState.subjectClassId = '';
+        uiState.planClassId = '';
+        uiState.planSubjectId = '';
+        uiState.planStatus = 'all';
+        uiState.planSearch = '';
+        uiState.gradeClassId = '';
+        uiState.gradeSectionId = '';
+        uiState.gradeSubjectId = '';
+        uiState.evalClassId = '';
+        uiState.evalSectionId = '';
+        uiState.evalSearch = '';
+        uiState.evalStudentId = '';
+        uiState.evalSubjectId = 'all';
+        uiState.evalEditingId = '';
+        uiState.reportClassId = '';
+        uiState.reportSectionId = '';
+        uiState.reportSubjectId = 'all';
+        uiState.reportStudentId = '';
+        uiState.reportStudentSubjectId = 'all';
+
+        showToast('تم تصفير البيانات المدرسية في Firestore بالكامل', 'warning');
+        navigate('dashboard');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     }
 
-    // Initialize Application with Session Check
+    // =========================================================================
+    // 18. Expose Module Scope Handlers & State to Window for Inline Events
+    // =========================================================================
+    Object.assign(window, {
+      uiState,
+      handleLogin,
+      openFirstAdminSetupModal,
+      handleFirstAdminSetup,
+      togglePasswordVisibility,
+      logout,
+      openMyPasswordModal,
+      saveMyPassword,
+      toggleSidebar,
+      navigate,
+      renderCurrentPage,
+      closeModal,
+      openClassModal,
+      saveClass,
+      deleteClass,
+      openSectionModal,
+      saveSection,
+      deleteSection,
+      openSubjectModal,
+      saveSubject,
+      deleteSubject,
+      exportSubjectsCSV,
+      printStudyPlan,
+      exportStudyPlanCSV,
+      openStudyPlanModal,
+      renderStudyPlanTableOnly,
+      updateStudyPlanStatus,
+      deleteStudyPlan,
+      onStudyPlanClassChange,
+      saveStudyPlan,
+      exportStudentsCSV,
+      openStudentModal,
+      renderStudentsTableOnly,
+      openStudentEvaluation,
+      openStudentAttendanceModal,
+      deleteStudent,
+      onStudentModalClassChange,
+      toggleAllSubjectsModal,
+      recalcModalFee,
+      saveStudent,
+      markAllAttendance,
+      exportAttendanceCSV,
+      setAttendance,
+      openExamModal,
+      exportGradesCSV,
+      deleteExam,
+      updateGrade,
+      saveExam,
+      exportEvaluationsCSV,
+      fillAutoEvaluationForm,
+      saveEvaluationForm,
+      onEvalFormScopeChange,
+      sendCurrentFormToWhatsApp,
+      copyCurrentFormWhatsAppText,
+      openWhatsAppForEvaluation,
+      copyEvaluationText,
+      printSingleEvaluation,
+      startEditEvaluation,
+      deleteEvaluation,
+      updateWhatsAppPhonePreview,
+      confirmSendWhatsApp,
+      copyTextToClipboard,
+      exportFeesCSV,
+      renderFeesTableOnly,
+      openPaymentModal,
+      openQuickSubjectsDiscountModal,
+      openPaymentHistoryModal,
+      saveQuickSubjectsDiscount,
+      savePayment,
+      deletePayment,
+      printCurrentReport,
+      exportCurrentReportCSV,
+      renderReportPreviewOnly,
+      openUserModal,
+      renderUsersTableOnly,
+      openChangeUserPasswordModal,
+      sendResetEmailForUser,
+      toggleUserStatus,
+      deleteUser,
+      saveUser,
+      exportBackupJSON,
+      importBackupJSON,
+      loadSampleData,
+      resetAllData,
+      saveSettings
+    });
+
     updateHeaderBrand();
-    if (restoreSession()) {
-      showAppScreen();
-    } else {
-      renderLoginScreen();
-    }
+    updateSyncStatusIndicator(!navigator.onLine);
   </script>
 </body>
 </html>
