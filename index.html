@@ -1,4 +1,4 @@
-
+إ
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1268,7 +1268,6 @@
     }
 
     @media (max-width: 768px) {
-      /* Compact Single-Row Topbar (Inspired by Reference Image) */
       .topbar {
         padding: 0.6rem 0.75rem;
         gap: 0.5rem;
@@ -1322,7 +1321,6 @@
         height: 18px;
       }
 
-      /* Content Spacing */
       .content {
         padding: 0.75rem;
       }
@@ -1347,7 +1345,6 @@
         gap: 0.85rem;
       }
 
-      /* 2-Column Compact Stat Grid (Matching Reference Screenshot) */
       .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.6rem;
@@ -1398,7 +1395,6 @@
         height: 13px;
       }
 
-      /* Filters & Forms (Touch-friendly + Prevent iOS Auto-zoom) */
       .filters-bar {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -1456,7 +1452,6 @@
         padding: 0.35rem 0.65rem;
       }
 
-      /* Modals on Mobile */
       .modal-overlay {
         padding: 0.5rem;
       }
@@ -2062,6 +2057,37 @@
       };
     }
 
+    function normalizeAttendanceDay(rawDay) {
+      if (!rawDay || typeof rawDay !== 'object') {
+        return { records: {}, bySubject: {} };
+      }
+      const hasStructuredKeys =
+        (rawDay.records && typeof rawDay.records === 'object') ||
+        (rawDay.bySubject && typeof rawDay.bySubject === 'object');
+
+      if (hasStructuredKeys) {
+        const records = (rawDay.records && typeof rawDay.records === 'object') ? { ...rawDay.records } : {};
+        const bySubject = {};
+        if (rawDay.bySubject && typeof rawDay.bySubject === 'object') {
+          Object.keys(rawDay.bySubject).forEach(subId => {
+            if (rawDay.bySubject[subId] && typeof rawDay.bySubject[subId] === 'object') {
+              bySubject[subId] = { ...rawDay.bySubject[subId] };
+            }
+          });
+        }
+        return { records, bySubject };
+      }
+
+      // Backward compatibility for legacy flat format: { [studentId]: status }
+      const legacyRecords = {};
+      Object.keys(rawDay).forEach(k => {
+        if (typeof rawDay[k] === 'string') {
+          legacyRecords[k] = rawDay[k];
+        }
+      });
+      return { records: legacyRecords, bySubject: {} };
+    }
+
     function normalizeAppData(raw) {
       const def = createDefaultData();
       if (!raw || typeof raw !== 'object') return def;
@@ -2157,6 +2183,13 @@
         });
       }
 
+      const normalizedAttendance = {};
+      if (raw.attendance && typeof raw.attendance === 'object') {
+        Object.keys(raw.attendance).forEach(dateKey => {
+          normalizedAttendance[dateKey] = normalizeAttendanceDay(raw.attendance[dateKey]);
+        });
+      }
+
       const evaluations = Array.isArray(raw.evaluations)
         ? raw.evaluations.map(ev => ({
             id: ev.id || uid('ev'),
@@ -2202,7 +2235,7 @@
         subjects,
         studyPlans,
         students,
-        attendance: raw.attendance && typeof raw.attendance === 'object' ? raw.attendance : {},
+        attendance: normalizedAttendance,
         grades: normalizedGrades,
         evaluations,
         payments
@@ -2215,6 +2248,9 @@
     let activeUnsubs = [];
     let isBootstrappingAuth = false;
     let pendingModalSubmit = false;
+    let historyInitialized = false;
+    let lastBackAttemptAt = 0;
+    let isExitingApp = false;
     const gradeDebounceTimers = new Map();
 
     const uiState = {
@@ -2229,6 +2265,7 @@
       attDate: todayISO(),
       attClassId: '',
       attSectionId: '',
+      attSubjectId: '',
       gradeClassId: '',
       gradeSectionId: '',
       gradeSubjectId: '',
@@ -2439,8 +2476,7 @@
         const unsub = onSnapshot(collection(db, 'attendance'), (snap) => {
           const attMap = {};
           snap.docs.forEach(d => {
-            const data = d.data() || {};
-            attMap[d.id] = (data.records && typeof data.records === 'object') ? { ...data.records } : {};
+            attMap[d.id] = normalizeAttendanceDay(d.data());
           });
           appData.attendance = attMap;
           markInitialDone(gate, resFn);
@@ -2476,7 +2512,7 @@
     }
 
     // =========================================================================
-    // 3. Firebase Auth State Listener, Login, First-Time Setup & Password
+    // 3. Firebase Auth State Listener, Login, First-Time Setup & History API
     // =========================================================================
     onAuthStateChanged(auth, async (fbUser) => {
       if (isBootstrappingAuth) return;
@@ -2486,6 +2522,8 @@
         clearFirestoreListeners();
         currentUser = null;
         appData = createDefaultData();
+        historyInitialized = false;
+        lastBackAttemptAt = 0;
         if (splash) splash.style.display = 'none';
         renderLoginScreen();
         return;
@@ -2559,6 +2597,13 @@
       return def.pages.includes(page);
     }
 
+    function canViewFinancials() {
+      const user = getCurrentUser();
+      if (!user) return false;
+      if (user.role === 'teacher') return false;
+      return hasPageAccess('fees');
+    }
+
     function getAllowedReportTypes() {
       const user = getCurrentUser();
       if (!user) return [];
@@ -2585,6 +2630,9 @@
         errEl.classList.remove('show');
         errEl.textContent = '';
       }
+      try {
+        window.history.replaceState({ login: true }, '', '#login');
+      } catch (e) {}
       setTimeout(() => document.getElementById('login-username')?.focus(), 50);
     }
 
@@ -2592,8 +2640,23 @@
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
       applyRolePermissionsUI();
-      const targetPage = hasPageAccess(currentPage) ? currentPage : getFirstAllowedPage();
-      navigate(targetPage);
+
+      const homePage = getFirstAllowedPage();
+      const hashPage = (window.location.hash || '').replace('#', '');
+      const targetPage = (hashPage && hashPage !== 'login' && hashPage !== 'home' && hasPageAccess(hashPage))
+        ? hashPage
+        : (hasPageAccess(currentPage) ? currentPage : homePage);
+
+      if (!historyInitialized) {
+        historyInitialized = true;
+        lastBackAttemptAt = 0;
+        try {
+          window.history.replaceState({ appSentinel: true, page: homePage }, '', '#home');
+          window.history.pushState({ page: targetPage }, '', '#' + targetPage);
+        } catch (e) {}
+      }
+
+      navigate(targetPage, false);
     }
 
     function applyRolePermissionsUI() {
@@ -2650,6 +2713,8 @@
       submitBtn.textContent = 'جارٍ تسجيل الدخول...';
 
       try {
+        historyInitialized = false;
+        lastBackAttemptAt = 0;
         await signInWithEmailAndPassword(auth, authEmail, password);
         document.getElementById('login-password').value = '';
       } catch (err) {
@@ -2757,6 +2822,8 @@
         };
 
         closeModal();
+        historyInitialized = false;
+        lastBackAttemptAt = 0;
         await subscribeToAuthorizedCollections('admin');
         showAppScreen();
         showToast('تم تأسيس حساب مدير النظام الأول بنجاح');
@@ -2782,13 +2849,81 @@
       gradeDebounceTimers.clear();
       currentUser = null;
       currentPage = 'dashboard';
+      historyInitialized = false;
+      lastBackAttemptAt = 0;
+      isExitingApp = false;
       closeModal();
       toggleSidebar(false);
       await signOut(auth).catch(() => {});
       document.getElementById('login-form')?.reset();
+      try {
+        window.history.replaceState({ login: true }, '', '#login');
+      } catch (e) {}
       renderLoginScreen();
       if (!silent) showToast('تم تسجيل الخروج بنجاح');
     }
+
+    window.addEventListener('popstate', (event) => {
+      if (isExitingApp) return;
+
+      const modalOpen = document.getElementById('modal-overlay')?.classList.contains('open');
+      const sidebarOpen = document.getElementById('sidebar')?.classList.contains('open');
+
+      // 1. If user is not authenticated, prevent returning to authenticated pages
+      if (!getCurrentUser()) {
+        if (modalOpen) {
+          closeModal();
+          try { window.history.pushState({ login: true }, '', '#login'); } catch (e) {}
+        } else {
+          renderLoginScreen();
+        }
+        return;
+      }
+
+      // 2. Close open modal first
+      if (modalOpen) {
+        closeModal();
+        try { window.history.pushState({ page: currentPage }, '', '#' + currentPage); } catch (e) {}
+        return;
+      }
+
+      // 3. Close mobile sidebar next
+      if (sidebarOpen) {
+        toggleSidebar(false);
+        try { window.history.pushState({ page: currentPage }, '', '#' + currentPage); } catch (e) {}
+        return;
+      }
+
+      const state = event.state;
+      const homePage = getFirstAllowedPage();
+
+      // 4. Root / Sentinel reached: confirm exit with double-back within 2 seconds
+      if (!state || state.appSentinel || !state.page) {
+        if (currentPage !== homePage) {
+          navigate(homePage, false);
+          try { window.history.pushState({ page: homePage }, '', '#' + homePage); } catch (e) {}
+          return;
+        }
+
+        const now = Date.now();
+        if (now - lastBackAttemptAt < 2000) {
+          lastBackAttemptAt = 0;
+          isExitingApp = true;
+          window.history.back();
+          setTimeout(() => { isExitingApp = false; }, 350);
+          return;
+        }
+
+        lastBackAttemptAt = now;
+        try { window.history.pushState({ page: currentPage }, '', '#' + currentPage); } catch (e) {}
+        showToast('اضغط مرة أخرى للخروج', 'warning');
+        return;
+      }
+
+      // 5. Navigate back to previous in-app page
+      lastBackAttemptAt = 0;
+      navigate(state.page, false);
+    });
 
     function togglePasswordVisibility(inputId, btn) {
       const inp = document.getElementById(inputId);
@@ -3117,6 +3252,88 @@
       }
     }
 
+    function getAttendanceDayData(dateKey) {
+      return normalizeAttendanceDay(appData.attendance[dateKey]);
+    }
+
+    function hasAnySubjectAttendanceOnDay(dayObj) {
+      if (!dayObj || !dayObj.bySubject) return false;
+      return Object.keys(dayObj.bySubject).some(
+        subId => dayObj.bySubject[subId] && Object.keys(dayObj.bySubject[subId]).length > 0
+      );
+    }
+
+    function getStudentAttendanceEntries(studentId, subjectFilter = 'all') {
+      const dates = Object.keys(appData.attendance).sort((a, b) => b.localeCompare(a));
+      const entries = [];
+      const specificSubject = subjectFilter && subjectFilter !== 'all' ? subjectFilter : '';
+
+      dates.forEach(date => {
+        const day = getAttendanceDayData(date);
+        if (specificSubject) {
+          const stVal = day.bySubject?.[specificSubject]?.[studentId];
+          if (stVal) {
+            const sub = getSubjectById(specificSubject);
+            entries.push({
+              date,
+              subjectId: specificSubject,
+              subjectName: sub ? sub.name : 'مادة محذوفة',
+              status: stVal,
+              isLegacy: false
+            });
+          } else if (!hasAnySubjectAttendanceOnDay(day) && day.records?.[studentId]) {
+            // Backward compatibility with legacy date-only records
+            entries.push({
+              date,
+              subjectId: '',
+              subjectName: 'سجل عام سابق',
+              status: day.records[studentId],
+              isLegacy: true
+            });
+          }
+        } else {
+          if (day.records?.[studentId]) {
+            entries.push({
+              date,
+              subjectId: '',
+              subjectName: 'عام (بدون مادة)',
+              status: day.records[studentId],
+              isLegacy: true
+            });
+          }
+          if (day.bySubject) {
+            Object.keys(day.bySubject).forEach(subId => {
+              const stVal = day.bySubject[subId]?.[studentId];
+              if (stVal) {
+                const sub = getSubjectById(subId);
+                entries.push({
+                  date,
+                  subjectId: subId,
+                  subjectName: sub ? sub.name : 'مادة محذوفة',
+                  status: stVal,
+                  isLegacy: false
+                });
+              }
+            });
+          }
+        }
+      });
+
+      return entries;
+    }
+
+    function getStudentAttendanceSummary(studentId, subjectId = 'all') {
+      const stats = { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
+      const entries = getStudentAttendanceEntries(studentId, subjectId);
+      entries.forEach(item => {
+        if (stats[item.status] !== undefined) {
+          stats[item.status]++;
+          stats.total++;
+        }
+      });
+      return stats;
+    }
+
     // =========================================================================
     // 4.5 Student Grades Analysis & Evaluation Helpers
     // =========================================================================
@@ -3141,18 +3358,6 @@
         case 'بحاجة لمتابعة': return 'badge-danger';
         default: return 'badge-neutral';
       }
-    }
-
-    function getStudentAttendanceSummary(studentId) {
-      const stats = { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
-      Object.keys(appData.attendance).forEach(d => {
-        const v = appData.attendance[d]?.[studentId];
-        if (v && stats[v] !== undefined) {
-          stats[v]++;
-          stats.total++;
-        }
-      });
-      return stats;
     }
 
     function analyzeStudentPerformance(student, scopeSubjectId = 'all') {
@@ -3254,7 +3459,7 @@
 
     function generateAutoEvaluationDraft(student, scopeSubjectId = 'all') {
       const perf = analyzeStudentPerformance(student, scopeSubjectId);
-      const att = getStudentAttendanceSummary(student.id);
+      const att = getStudentAttendanceSummary(student.id, scopeSubjectId);
       const scopeSub = scopeSubjectId && scopeSubjectId !== 'all' ? getSubjectById(scopeSubjectId) : null;
 
       if (!perf.hasGrades) {
@@ -3338,8 +3543,8 @@
       }
 
       if (att.absent >= 3) {
-        evalParts.push(`كما لوحظ تسجيل (${att.absent}) أيام غياب، مما قد يؤثر على استيعاب الدروس المترابطة.`);
-        recParts.push(`- الحرص على الالتزام بالدوام المدرسي وتقليل الغيابات (${att.absent} أيام غياب مسجلة).`);
+        evalParts.push(`كما لوحظ تسجيل (${att.absent}) حالات غياب، مما قد يؤثر على استيعاب الدروس المترابطة.`);
+        recParts.push(`- الحرص على الالتزام بالدوام المدرسي وتقليل الغيابات (${att.absent} غياب مسجل).`);
       }
 
       return {
@@ -3518,7 +3723,7 @@
       if (loginSchool) loginSchool.textContent = appData.settings.schoolName || 'المدرسة';
     }
 
-    function navigate(page) {
+    function navigate(page, pushHistory = true) {
       if (!getCurrentUser()) {
         renderLoginScreen();
         return;
@@ -3528,7 +3733,16 @@
         showToast('ليس لديك صلاحية للوصول إلى هذه الصفحة', 'warning');
         page = fallback;
       }
+      const isSamePage = currentPage === page;
       currentPage = page;
+      lastBackAttemptAt = 0;
+
+      if (pushHistory && !isSamePage) {
+        try {
+          window.history.pushState({ page }, '', '#' + page);
+        } catch (e) {}
+      }
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.page === page);
       });
@@ -3559,7 +3773,7 @@
     }
 
     // =========================================================================
-    // 6. Dashboard Page (With Mobile-Friendly 2-Col Stat Cards)
+    // 6. Dashboard Page
     // =========================================================================
     function buildDashboardStatCard({ label, value, sub = '', color = '#2563eb', iconSvg = '', targetPage = '', valueSmall = false }) {
       const arrowSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><line x1="17" y1="17" x2="7" y2="7"/><polyline points="7 17 7 7 17 7"/></svg>`;
@@ -3590,7 +3804,7 @@
       const totalEvaluations = appData.evaluations.length;
       const totalUsers = appData.users.length;
 
-      const canFees = hasPageAccess('fees');
+      const canFees = canViewFinancials();
       const canStudents = hasPageAccess('students');
       const canSubjects = hasPageAccess('subjects');
       const canStudyPlan = hasPageAccess('study-plan');
@@ -3603,9 +3817,22 @@
       const canSettings = hasPageAccess('settings');
 
       const today = todayISO();
-      const todayAtt = appData.attendance[today] || {};
-      const presentToday = Object.values(todayAtt).filter(v => v === 'present').length;
-      const absentToday = Object.values(todayAtt).filter(v => v === 'absent').length;
+      const todayDay = getAttendanceDayData(today);
+      let presentToday = 0;
+      let absentToday = 0;
+      appData.students.forEach(st => {
+        let stStatus = todayDay.records?.[st.id] || '';
+        if (!stStatus && todayDay.bySubject) {
+          const subStatuses = Object.values(todayDay.bySubject)
+            .map(m => m?.[st.id])
+            .filter(Boolean);
+          if (subStatuses.includes('absent')) stStatus = 'absent';
+          else if (subStatuses.includes('present')) stStatus = 'present';
+          else if (subStatuses.length > 0) stStatus = subStatuses[0];
+        }
+        if (stStatus === 'present') presentToday++;
+        else if (stStatus === 'absent') absentToday++;
+      });
 
       let totalRequiredFees = 0;
       let totalPaidFees = 0;
@@ -3721,6 +3948,8 @@
         }));
       }
 
+      const canModifyStudents = currentUser && (currentUser.role === 'admin' || currentUser.role === 'affairs');
+
       container.innerHTML = `
         <div class="dash-section-heading">
           <span>الإحصائيات والوصول السريع</span>
@@ -3737,7 +3966,7 @@
               <div class="card-title">إجراءات سريعة</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
-              ${canStudents ? `<button class="btn btn-primary" onclick="navigate('students'); setTimeout(()=>openStudentModal(), 50)">+ إضافة طالب</button>` : ''}
+              ${canStudents && canModifyStudents ? `<button class="btn btn-primary" onclick="navigate('students'); setTimeout(()=>openStudentModal(), 50)">+ إضافة طالب</button>` : ''}
               ${canSubjects ? `<button class="btn btn-outline" onclick="navigate('subjects'); setTimeout(()=>openSubjectModal(), 50)">+ إضافة مادة</button>` : ''}
               ${canStudyPlan ? `<button class="btn btn-outline" onclick="navigate('study-plan'); setTimeout(()=>openStudyPlanModal(), 50)">+ بند خطة</button>` : ''}
               ${canClasses ? `<button class="btn btn-outline" onclick="navigate('classes'); setTimeout(()=>openClassModal(), 50)">+ إضافة صف</button>` : ''}
@@ -4009,6 +4238,7 @@
 
         if (uiState.subjectClassId === classId) uiState.subjectClassId = '';
         if (uiState.planClassId === classId) { uiState.planClassId = ''; uiState.planSubjectId = ''; }
+        if (uiState.attClassId === classId) { uiState.attClassId = ''; uiState.attSectionId = ''; uiState.attSubjectId = ''; }
         if (uiState.gradeClassId === classId) { uiState.gradeClassId = ''; uiState.gradeSubjectId = ''; }
         if (uiState.evalClassId === classId) { uiState.evalClassId = ''; uiState.evalSectionId = ''; }
         if (uiState.reportClassId === classId) { uiState.reportClassId = ''; uiState.reportSubjectId = 'all'; }
@@ -4097,6 +4327,7 @@
         : appData.subjects;
       const canStudyPlan = hasPageAccess('study-plan');
       const canGrades = hasPageAccess('grades');
+      const hideFeeCol = currentUser?.role === 'teacher';
 
       container.innerHTML = `
         <div class="card">
@@ -4142,7 +4373,7 @@
                     <th>الصف الدراسي</th>
                     <th>اسم المادة</th>
                     <th>الساعات المخصصة</th>
-                    <th>الرسم المالي</th>
+                    ${!hideFeeCol ? '<th>الرسم المالي</th>' : ''}
                     <th>الدرجة الافتراضية</th>
                     <th>الاختبارات المستقلة للمادة</th>
                     <th>الطلاب المسجلون</th>
@@ -4163,7 +4394,7 @@
                         <td data-label="الصف الدراسي">${classBadge}</td>
                         <td data-label="اسم المادة"><strong>${escapeHtml(sub.name)}</strong></td>
                         <td data-label="الساعات المخصصة">${hours > 0 ? `<span class="badge badge-success">${hours} ساعة</span>` : '<span class="badge badge-neutral">غير محدد</span>'}</td>
-                        <td data-label="الرسم المالي"><span class="badge badge-primary">${formatMoney(sub.fee)}</span></td>
+                        ${!hideFeeCol ? `<td data-label="الرسم المالي"><span class="badge badge-primary">${formatMoney(sub.fee)}</span></td>` : ''}
                         <td data-label="الدرجة الافتراضية"><span class="badge badge-info">من ${Number(sub.defaultMaxScore) || 25}</span></td>
                         <td data-label="الاختبارات المستقلة" class="cell-full">
                           <div class="badges-wrap">
@@ -4191,6 +4422,7 @@
     }
 
     function openSubjectModal(subjectId = null) {
+      if (currentUser?.role === 'teacher') return;
       if (appData.classes.length === 0) {
         showToast('يرجى إضافة صف دراسي أولاً من قسم "الصفوف والشُعب"', 'warning');
         return;
@@ -4335,6 +4567,18 @@
           }
         });
 
+        Object.keys(appData.attendance).forEach(dateKey => {
+          const day = getAttendanceDayData(dateKey);
+          if (day.bySubject && day.bySubject[subjectId]) {
+            ops.push({
+              type: 'set',
+              ref: doc(db, 'attendance', dateKey),
+              data: { bySubject: { [subjectId]: deleteField() } },
+              options: { merge: true }
+            });
+          }
+        });
+
         appData.evaluations.forEach(ev => {
           if (ev.subjectId === subjectId && !ev.subjectNameSnapshot) {
             ops.push({ type: 'update', ref: doc(db, 'evaluations', ev.id), data: { subjectNameSnapshot: sub.name } });
@@ -4343,6 +4587,7 @@
 
         await commitBatchOps(ops);
 
+        if (uiState.attSubjectId === subjectId) uiState.attSubjectId = '';
         if (uiState.gradeSubjectId === subjectId) uiState.gradeSubjectId = '';
         if (uiState.evalSubjectId === subjectId) uiState.evalSubjectId = 'all';
         if (uiState.planSubjectId === subjectId) uiState.planSubjectId = '';
@@ -4359,15 +4604,23 @@
       const filteredSubjects = uiState.subjectClassId
         ? appData.subjects.filter(s => s.classId === uiState.subjectClassId)
         : appData.subjects;
-      const headers = ['الصف الدراسي', 'اسم المادة', 'الساعات المخصصة', 'الرسم المالي', 'الدرجة الافتراضية', 'الاختبارات'];
-      const rows = filteredSubjects.map(sub => [
-        getClassName(sub.classId),
-        sub.name,
-        Number(sub.allocatedHours) || 0,
-        Number(sub.fee) || 0,
-        Number(sub.defaultMaxScore) || 25,
-        getSubjectExams(sub.id).map(e => `${e.name} (${e.maxScore})`).join(' | ')
-      ]);
+      const hideFeeCol = currentUser?.role === 'teacher';
+      const headers = hideFeeCol
+        ? ['الصف الدراسي', 'اسم المادة', 'الساعات المخصصة', 'الدرجة الافتراضية', 'الاختبارات']
+        : ['الصف الدراسي', 'اسم المادة', 'الساعات المخصصة', 'الرسم المالي', 'الدرجة الافتراضية', 'الاختبارات'];
+      const rows = filteredSubjects.map(sub => {
+        const base = [
+          getClassName(sub.classId),
+          sub.name,
+          Number(sub.allocatedHours) || 0
+        ];
+        if (!hideFeeCol) base.push(Number(sub.fee) || 0);
+        base.push(
+          Number(sub.defaultMaxScore) || 25,
+          getSubjectExams(sub.id).map(e => `${e.name} (${e.maxScore})`).join(' | ')
+        );
+        return base;
+      });
       downloadCSV(`subjects_${todayISO()}.csv`, headers, rows);
     }
 
@@ -4747,7 +5000,7 @@
     }
 
     // =========================================================================
-    // 10. Students Page
+    // 10. Students Page (Financial Columns Hidden for Teacher / No-Fees Role)
     // =========================================================================
     function getFilteredStudents(search, classId, sectionId) {
       const q = (search || '').trim().toLowerCase();
@@ -4817,6 +5070,7 @@
       const canEvaluations = hasPageAccess('evaluations');
       const canAttendance = hasPageAccess('attendance');
       const canModifyStudents = currentUser && (currentUser.role === 'admin' || currentUser.role === 'affairs');
+      const showFinancials = canViewFinancials();
 
       return `
         <div class="table-responsive mobile-cards">
@@ -4828,16 +5082,17 @@
                 <th>اسم الطالب</th>
                 <th>الصف والشُعبة</th>
                 <th>المواد المسجلة</th>
-                <th>القسط الصافي</th>
+                ${showFinancials ? '<th>القسط الصافي</th>' : ''}
                 <th>هاتف ولي الأمر</th>
                 <th>إجراءات</th>
               </tr>
             </thead>
             <tbody>
               ${list.map((st, idx) => {
-                const feeSum = getStudentFeeSummary(st);
-                const subBadges = feeSum.enrolledSubjects.length > 0
-                  ? `<div class="badges-wrap">${feeSum.enrolledSubjects.map(sub => `<span class="badge badge-info">${escapeHtml(sub.name)}</span>`).join('')}</div>`
+                const enrolledSubs = getStudentSubjects(st);
+                const feeSum = showFinancials ? getStudentFeeSummary(st) : null;
+                const subBadges = enrolledSubs.length > 0
+                  ? `<div class="badges-wrap">${enrolledSubs.map(sub => `<span class="badge badge-info">${escapeHtml(sub.name)}</span>`).join('')}</div>`
                   : '<span class="badge badge-neutral">غير محدد</span>';
                 return `
                   <tr>
@@ -4846,10 +5101,12 @@
                     <td data-label="اسم الطالب"><strong>${escapeHtml(st.name)}</strong></td>
                     <td data-label="الصف والشُعبة">${escapeHtml(getClassName(st.classId))} ${st.sectionId ? '- شعبة ' + escapeHtml(getSectionName(st.classId, st.sectionId)) : ''}</td>
                     <td data-label="المواد المسجلة" class="cell-full">${subBadges}</td>
-                    <td data-label="القسط الصافي">
-                      <strong>${formatMoney(feeSum.netFee)}</strong>
-                      ${feeSum.discountAmount > 0 ? `<div style="font-size:0.75rem;color:var(--success);">حسم: ${formatMoney(feeSum.discountAmount)}</div>` : ''}
-                    </td>
+                    ${showFinancials ? `
+                      <td data-label="القسط الصافي">
+                        <strong>${formatMoney(feeSum.netFee)}</strong>
+                        ${feeSum.discountAmount > 0 ? `<div style="font-size:0.75rem;color:var(--success);">حسم: ${formatMoney(feeSum.discountAmount)}</div>` : ''}
+                      </td>
+                    ` : ''}
                     <td data-label="هاتف ولي الأمر" dir="ltr" style="text-align:right;">${escapeHtml(st.phone || '—')}</td>
                     <td data-label="إجراءات" class="cell-full">
                       <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
@@ -4985,6 +5242,7 @@
     }
 
     function openStudentModal(studentId = null) {
+      if (currentUser?.role === 'teacher') return;
       const st = studentId ? appData.students.find(s => s.id === studentId) : null;
       const defaultClassId = st ? st.classId : (uiState.studentClassId || (appData.classes[0]?.id || ''));
       const defaultSecId = st ? st.sectionId : '';
@@ -5122,11 +5380,27 @@
         }
 
         Object.keys(appData.attendance).forEach(date => {
-          if (appData.attendance[date] && appData.attendance[date][studentId] !== undefined) {
+          const day = getAttendanceDayData(date);
+          const patch = {};
+          let hasPatch = false;
+          if (day.records && day.records[studentId] !== undefined) {
+            patch.records = { [studentId]: deleteField() };
+            hasPatch = true;
+          }
+          if (day.bySubject) {
+            Object.keys(day.bySubject).forEach(subId => {
+              if (day.bySubject[subId] && day.bySubject[subId][studentId] !== undefined) {
+                if (!patch.bySubject) patch.bySubject = {};
+                patch.bySubject[subId] = { [studentId]: deleteField() };
+                hasPatch = true;
+              }
+            });
+          }
+          if (hasPatch) {
             ops.push({
               type: 'set',
               ref: doc(db, 'attendance', date),
-              data: { records: { [studentId]: deleteField() } },
+              data: patch,
               options: { merge: true }
             });
           }
@@ -5149,34 +5423,56 @@
 
     function exportStudentsCSV() {
       const list = getFilteredStudents(uiState.studentSearch, uiState.studentClassId, uiState.studentSectionId);
-      const headers = ['الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الهاتف', 'المواد المسجلة', 'مجموع الرسوم', 'قيمة الحسم', 'القسط الصافي'];
+      const showFinancials = canViewFinancials();
+      const headers = showFinancials
+        ? ['الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الهاتف', 'المواد المسجلة', 'مجموع الرسوم', 'قيمة الحسم', 'القسط الصافي']
+        : ['الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الهاتف', 'المواد المسجلة'];
+
       const rows = list.map(s => {
-        const feeSum = getStudentFeeSummary(s);
-        const subsText = feeSum.enrolledSubjects.map(sub => sub.name).join('، ');
-        return [
+        const subsText = getStudentSubjects(s).map(sub => sub.name).join('، ');
+        const base = [
           s.code || '',
           s.name,
           getClassName(s.classId),
           getSectionName(s.classId, s.sectionId),
           s.phone || '',
-          subsText,
-          feeSum.grossFee,
-          feeSum.discountAmount,
-          feeSum.netFee
+          subsText
         ];
+        if (showFinancials) {
+          const feeSum = getStudentFeeSummary(s);
+          base.push(feeSum.grossFee, feeSum.discountAmount, feeSum.netFee);
+        }
+        return base;
       });
       downloadCSV(`students_${todayISO()}.csv`, headers, rows);
     }
 
     // =========================================================================
-    // 11. Attendance Page
+    // 11. Attendance Page (Filtered by Class, Section & Subject + Backward Compatible)
     // =========================================================================
     function renderAttendance(container) {
       if (!uiState.attClassId && appData.classes.length > 0) {
         uiState.attClassId = appData.classes[0].id;
       }
-      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      const dayMap = appData.attendance[uiState.attDate] || {};
+
+      const classSubjects = uiState.attClassId
+        ? getSubjectsByClass(uiState.attClassId)
+        : appData.subjects;
+
+      if (uiState.attSubjectId && !classSubjects.some(s => s.id === uiState.attSubjectId)) {
+        uiState.attSubjectId = '';
+      }
+
+      const selectedSubject = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
+      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
+      if (selectedSubject) {
+        list = list.filter(st => isStudentEnrolledInSubject(st, selectedSubject.id));
+      }
+
+      const dayData = getAttendanceDayData(uiState.attDate);
+      const dayMap = selectedSubject
+        ? (dayData.bySubject?.[selectedSubject.id] || {})
+        : (dayData.records || {});
 
       let counts = { present: 0, absent: 0, late: 0, excused: 0 };
       list.forEach(st => {
@@ -5187,7 +5483,9 @@
       container.innerHTML = `
         <div class="card">
           <div class="card-header">
-            <div class="card-title">تسجيل الحضور والغياب اليومي</div>
+            <div class="card-title">
+              تسجيل الحضور والغياب اليومي ${selectedSubject ? `— ${escapeHtml(selectedSubject.name)}` : '(حضور عام)'}
+            </div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-success" onclick="markAllAttendance('present')">تحديد الكل حاضر</button>
               <button class="btn btn-sm btn-outline" onclick="exportAttendanceCSV()">تصدير Excel (CSV)</button>
@@ -5195,13 +5493,13 @@
           </div>
 
           <div class="filters-bar">
-            <div class="form-group grow">
+            <div class="form-group">
               <label class="form-label">التاريخ</label>
               <input type="date" class="form-control" value="${uiState.attDate}" onchange="uiState.attDate=this.value; renderCurrentPage()" />
             </div>
             <div class="form-group">
               <label class="form-label">الصف</label>
-              <select class="form-control" onchange="uiState.attClassId=this.value; uiState.attSectionId=''; renderCurrentPage()">
+              <select class="form-control" onchange="uiState.attClassId=this.value; uiState.attSectionId=''; uiState.attSubjectId=''; renderCurrentPage()">
                 ${buildClassOptions(uiState.attClassId, 'جميع الصفوف')}
               </select>
             </div>
@@ -5209,6 +5507,12 @@
               <label class="form-label">الشُعبة</label>
               <select class="form-control" onchange="uiState.attSectionId=this.value; renderCurrentPage()">
                 ${buildSectionOptions(uiState.attClassId, uiState.attSectionId, 'جميع الشُعب')}
+              </select>
+            </div>
+            <div class="form-group grow">
+              <label class="form-label">المادة الدراسية</label>
+              <select class="form-control" onchange="uiState.attSubjectId=this.value; renderCurrentPage()">
+                ${buildSubjectOptionsList(classSubjects, uiState.attSubjectId, 'الكل (حضور يومي عام)', !uiState.attClassId, '')}
               </select>
             </div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-right:auto;" id="att-summary-badges">
@@ -5220,7 +5524,11 @@
           </div>
 
           ${list.length === 0 ? `
-            <div class="empty-state">لا يوجد طلاب في هذا الصف/الشُعبة.</div>
+            <div class="empty-state">
+              ${selectedSubject
+                ? `لا يوجد طلاب مسجلون في مادة <strong>${escapeHtml(selectedSubject.name)}</strong> ضمن الصف/الشُعبة المحددة.`
+                : 'لا يوجد طلاب في هذا الصف/الشُعبة.'}
+            </div>
           ` : `
             <div class="table-responsive mobile-cards">
               <table>
@@ -5230,13 +5538,16 @@
                     <th>الرقم</th>
                     <th>اسم الطالب</th>
                     <th>الصف والشُعبة</th>
-                    <th>الحالة ليوم (${uiState.attDate})</th>
+                    <th>الحالة ليوم (${uiState.attDate}) ${selectedSubject ? `— ${escapeHtml(selectedSubject.name)}` : ''}</th>
                     <th>السجل الكامل</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${list.map((st, idx) => {
                     const status = dayMap[st.id] || '';
+                    const generalFallback = selectedSubject && !status && dayData.records?.[st.id]
+                      ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-top:4px;">سجل عام مسجل: ${getAttendanceLabel(dayData.records[st.id])}</div>`
+                      : '';
                     return `
                       <tr>
                         <td class="cell-index">${idx + 1}</td>
@@ -5250,9 +5561,10 @@
                             <button class="att-btn ${status==='late' ? 'active-late' : ''}" onclick="setAttendance('${st.id}', 'late')">متأخر</button>
                             <button class="att-btn ${status==='excused' ? 'active-excused' : ''}" onclick="setAttendance('${st.id}', 'excused')">بعذر</button>
                           </div>
+                          ${generalFallback}
                         </td>
                         <td data-label="السجل الكامل">
-                          <button class="btn btn-sm btn-outline" onclick="openStudentAttendanceModal('${st.id}')">استعراض الغيابات</button>
+                          <button class="btn btn-sm btn-outline" onclick="openStudentAttendanceModal('${st.id}', '${escapeHtml(uiState.attSubjectId || 'all')}')">استعراض الغيابات</button>
                         </td>
                       </tr>
                     `;
@@ -5267,42 +5579,64 @@
 
     async function setAttendance(studentId, status) {
       const dateKey = uiState.attDate;
-      if (!appData.attendance[dateKey]) {
-        appData.attendance[dateKey] = {};
+      const subjectId = uiState.attSubjectId;
+      const currentDay = getAttendanceDayData(dateKey);
+
+      if (subjectId) {
+        if (!currentDay.bySubject[subjectId]) currentDay.bySubject[subjectId] = {};
+        currentDay.bySubject[subjectId][studentId] = status;
+      } else {
+        currentDay.records[studentId] = status;
       }
-      appData.attendance[dateKey][studentId] = status;
+      appData.attendance[dateKey] = currentDay;
       renderCurrentPage();
 
       try {
-        await setDoc(doc(db, 'attendance', dateKey), {
-          records: { [studentId]: status }
-        }, { merge: true });
+        const patch = subjectId
+          ? { bySubject: { [subjectId]: { [studentId]: status } } }
+          : { records: { [studentId]: status } };
+        await setDoc(doc(db, 'attendance', dateKey), patch, { merge: true });
       } catch (err) {
         showToast(mapFirebaseAuthError(err), 'error');
       }
     }
 
     async function markAllAttendance(status) {
-      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
+      const subjectId = uiState.attSubjectId;
+      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
+      if (subjectId) {
+        list = list.filter(st => isStudentEnrolledInSubject(st, subjectId));
+      }
       if (list.length === 0) return;
 
       const dateKey = uiState.attDate;
-      if (!appData.attendance[dateKey]) {
-        appData.attendance[dateKey] = {};
+      const currentDay = getAttendanceDayData(dateKey);
+      const patchMap = {};
+
+      if (subjectId && !currentDay.bySubject[subjectId]) {
+        currentDay.bySubject[subjectId] = {};
       }
-      const recordsPatch = {};
+
       list.forEach(st => {
-        appData.attendance[dateKey][st.id] = status;
-        recordsPatch[st.id] = status;
+        if (subjectId) {
+          currentDay.bySubject[subjectId][st.id] = status;
+        } else {
+          currentDay.records[st.id] = status;
+        }
+        patchMap[st.id] = status;
       });
+      appData.attendance[dateKey] = currentDay;
       renderCurrentPage();
 
       try {
+        const docPatch = subjectId
+          ? { bySubject: { [subjectId]: patchMap } }
+          : { records: patchMap };
         await commitBatchOps([
           {
             type: 'set',
             ref: doc(db, 'attendance', dateKey),
-            data: { records: recordsPatch },
+            data: docPatch,
             options: { merge: true }
           }
         ]);
@@ -5312,41 +5646,41 @@
       }
     }
 
-    function openStudentAttendanceModal(studentId) {
+    function openStudentAttendanceModal(studentId, subjectFilter = 'all') {
       const st = appData.students.find(s => s.id === studentId);
       if (!st) return;
 
-      const dates = Object.keys(appData.attendance).sort((a, b) => b.localeCompare(a));
-      const records = [];
-      let stats = { present: 0, absent: 0, late: 0, excused: 0 };
-
-      dates.forEach(d => {
-        const status = appData.attendance[d]?.[studentId];
-        if (status) {
-          records.push({ date: d, status });
-          if (stats[status] !== undefined) stats[status]++;
-        }
-      });
+      const activeFilter = subjectFilter || 'all';
+      const studentSubs = getStudentSubjects(st);
+      const entries = getStudentAttendanceEntries(studentId, activeFilter);
+      const stats = getStudentAttendanceSummary(studentId, activeFilter);
 
       openModal(
         `سجل الحضور والغياب: ${st.name}`,
         `
+          <div class="form-group">
+            <label class="form-label">تصفية السجل حسب المادة</label>
+            <select class="form-control" onchange="openStudentAttendanceModal('${studentId}', this.value)">
+              ${buildSubjectOptionsList(studentSubs, activeFilter, 'جميع المواد والسجلات العامة', false, 'all')}
+            </select>
+          </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
             <span class="badge badge-success">حاضر: ${stats.present}</span>
             <span class="badge badge-danger">غائب: ${stats.absent}</span>
             <span class="badge badge-warning">متأخر: ${stats.late}</span>
             <span class="badge badge-info">بعذر: ${stats.excused}</span>
           </div>
-          ${records.length === 0 ? '<div class="empty-state" style="padding:1.5rem;">لا توجد سجلات حضور مسجلة لهذا الطالب بعد.</div>' : `
+          ${entries.length === 0 ? '<div class="empty-state" style="padding:1.5rem;">لا توجد سجلات حضور مسجلة لهذا الطالب ضمن النطاق المحدد.</div>' : `
             <div class="table-responsive" style="max-height:320px;">
               <table>
                 <thead>
-                  <tr><th>التاريخ</th><th>الحالة</th></tr>
+                  <tr><th>التاريخ</th><th>المادة</th><th>الحالة</th></tr>
                 </thead>
                 <tbody>
-                  ${records.map(r => `
+                  ${entries.map(r => `
                     <tr>
-                      <td>${r.date}</td>
+                      <td>${escapeHtml(r.date)}</td>
+                      <td><span class="badge ${r.isLegacy ? 'badge-neutral' : 'badge-primary'}">${escapeHtml(r.subjectName)}</span></td>
                       <td><span class="badge ${getAttendanceBadgeClass(r.status)}">${getAttendanceLabel(r.status)}</span></td>
                     </tr>
                   `).join('')}
@@ -5360,18 +5694,27 @@
     }
 
     function exportAttendanceCSV() {
-      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      const dayMap = appData.attendance[uiState.attDate] || {};
-      const headers = ['التاريخ', 'الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الحالة'];
+      const selectedSub = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
+      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
+      if (selectedSub) {
+        list = list.filter(st => isStudentEnrolledInSubject(st, selectedSub.id));
+      }
+      const dayData = getAttendanceDayData(uiState.attDate);
+      const dayMap = selectedSub ? (dayData.bySubject?.[selectedSub.id] || {}) : (dayData.records || {});
+      const subLabel = selectedSub ? selectedSub.name : 'حضور يومي عام';
+
+      const headers = ['التاريخ', 'المادة', 'الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الحالة'];
       const rows = list.map(st => [
         uiState.attDate,
+        subLabel,
         st.code || '',
         st.name,
         getClassName(st.classId),
         getSectionName(st.classId, st.sectionId),
         getAttendanceLabel(dayMap[st.id])
       ]);
-      downloadCSV(`attendance_${uiState.attDate}.csv`, headers, rows);
+      const fileSub = selectedSub ? `_${selectedSub.name}` : '';
+      downloadCSV(`attendance${fileSub}_${uiState.attDate}.csv`, headers, rows);
     }
 
     // =========================================================================
@@ -5455,9 +5798,7 @@
             </div>
           ` : enrolledList.length === 0 ? `
             <div class="empty-state">
-              <p>لا يوجد طلاب مسجلون في مادة <strong>${escapeHtml(selectedSubject.name)}</strong>ضمن
-
-الصف/الشُعبة المحددة.</p>
+              <p>لا يوجد طلاب مسجلون في مادة <strong>${escapeHtml(selectedSubject.name)}</strong> ضمن الصف/الشُعبة المحددة.</p>
               <p style="font-size:0.84rem;margin-top:0.35rem;">يمكنك تسجيل المواد للطلاب من صفحة "الطلاب" أو "أقساط الطلاب".</p>
             </div>
           ` : `
@@ -5732,7 +6073,7 @@
 
       const activeScope = editingEval ? editingEval.subjectId : uiState.evalSubjectId;
       const perf = student ? analyzeStudentPerformance(student, activeScope) : null;
-      const att = student ? getStudentAttendanceSummary(student.id) : null;
+      const att = student ? getStudentAttendanceSummary(student.id, activeScope) : null;
       const studentEvals = student ? getStudentEvaluationsSorted(student.id) : [];
 
       const formDate = editingEval ? editingEval.date : todayISO();
@@ -6782,7 +7123,7 @@
     }
 
     // =========================================================================
-    // 15. Reports Page (PDF & CSV)
+    // 15. Reports Page (PDF & CSV - Including Subject Attendance Reports)
     // =========================================================================
     function renderReportsPage(container) {
       const allowedReportTypes = getAllowedReportTypes();
@@ -6824,6 +7165,7 @@
       const isGradesSection = uiState.reportType === 'grades_section';
       const isStudentMode = uiState.reportType === 'grades_student';
       const isDateMode = uiState.reportType === 'attendance_daily';
+      const isAttendanceReportMode = uiState.reportType === 'attendance_daily' || uiState.reportType === 'attendance_summary';
       const isFeeMode = uiState.reportType === 'fees_report';
       const isStudyPlanMode = uiState.reportType === 'study_plan';
 
@@ -6891,11 +7233,16 @@
               ` : ''}
             `}
 
-            ${(isGradesSection || isStudyPlanMode) ? `
+            ${(isGradesSection || isStudyPlanMode || isAttendanceReportMode) ? `
               <div class="form-group grow">
                 <label class="form-label">المادة الدراسية</label>
                 <select class="form-control" onchange="uiState.reportSubjectId=this.value; renderReportPreviewOnly()">
-                  ${buildSubjectOptionsList(reportClassSubjects, uiState.reportSubjectId, 'جميع المواد (كشف شامل)', !uiState.reportClassId)}
+                  ${buildSubjectOptionsList(
+                    reportClassSubjects,
+                    uiState.reportSubjectId,
+                    isAttendanceReportMode ? 'الكل (حضور عام + جميع المواد)' : 'جميع المواد (كشف شامل)',
+                    !uiState.reportClassId
+                  )}
                 </select>
               </div>
             ` : ''}
@@ -7277,23 +7624,87 @@
           }
         }
       } else if (uiState.reportType === 'attendance_daily') {
-        title = `تقرير الحضور والغياب ليوم (${uiState.reportDate})`;
-        subtitle = `${classLabel} - ${secLabel}`;
-        const dayMap = appData.attendance[uiState.reportDate] || {};
+        const subject = uiState.reportSubjectId !== 'all' ? getSubjectById(uiState.reportSubjectId) : null;
+        const dayData = getAttendanceDayData(uiState.reportDate);
+        const hasSubEntries = hasAnySubjectAttendanceOnDay(dayData);
+        const targetStudents = subject
+          ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id))
+          : filteredStudents;
+
+        title = subject
+          ? `تقرير الحضور والغياب ليوم (${uiState.reportDate}) — مادة (${getSubjectLabelWithClass(subject)})`
+          : `تقرير الحضور والغياب ليوم (${uiState.reportDate})`;
+        subtitle = `${classLabel} - ${secLabel}${subject ? ` | المادة: ${subject.name}` : ''}`;
+
         let cP = 0, cA = 0, cL = 0, cE = 0;
-        filteredStudents.forEach(st => {
-          const v = dayMap[st.id];
-          if (v === 'present') cP++;
-          else if (v === 'absent') cA++;
-          else if (v === 'late') cL++;
-          else if (v === 'excused') cE++;
+        const reportRows = targetStudents.map((st, idx) => {
+          let displayStatus = '';
+          let statusLabel = '';
+
+          if (subject) {
+            const subStatus = dayData.bySubject?.[subject.id]?.[st.id] || '';
+            if (subStatus) {
+              displayStatus = subStatus;
+              statusLabel = getAttendanceLabel(subStatus);
+            } else if (!hasSubEntries && dayData.records?.[st.id]) {
+              displayStatus = dayData.records[st.id];
+              statusLabel = `${getAttendanceLabel(displayStatus)} (سجل عام سابق)`;
+            } else {
+              statusLabel = 'غير مسجل';
+            }
+            if (displayStatus === 'present') cP++;
+            else if (displayStatus === 'absent') cA++;
+            else if (displayStatus === 'late') cL++;
+            else if (displayStatus === 'excused') cE++;
+          } else {
+            const genStatus = dayData.records?.[st.id] || '';
+            const subParts = [];
+            if (dayData.bySubject) {
+              Object.keys(dayData.bySubject).forEach(subId => {
+                const v = dayData.bySubject[subId]?.[st.id];
+                if (v) {
+                  const subObj = getSubjectById(subId);
+                  subParts.push({ subName: subObj ? subObj.name : 'مادة', status: v });
+                }
+              });
+            }
+
+            if (genStatus) {
+              if (genStatus === 'present') cP++;
+              else if (genStatus === 'absent') cA++;
+              else if (genStatus === 'late') cL++;
+              else if (genStatus === 'excused') cE++;
+              const extra = subParts.length > 0
+                ? ` (${subParts.map(x => `${x.subName}: ${getAttendanceLabel(x.status)}`).join(' | ')})`
+                : '';
+              statusLabel = getAttendanceLabel(genStatus) + extra;
+            } else if (subParts.length > 0) {
+              subParts.forEach(x => {
+                if (x.status === 'present') cP++;
+                else if (x.status === 'absent') cA++;
+                else if (x.status === 'late') cL++;
+                else if (x.status === 'excused') cE++;
+              });
+              statusLabel = subParts.map(x => `${x.subName}: ${getAttendanceLabel(x.status)}`).join(' | ');
+            } else {
+              statusLabel = 'غير مسجل';
+            }
+          }
+
+          return { idx: idx + 1, st, statusLabel };
         });
 
         currentReportExport = {
-          filename: `attendance_daily_${uiState.reportDate}.csv`,
-          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'الشعبة', 'الحالة'],
-          rows: filteredStudents.map((st, idx) => [
-            idx + 1, st.code || '', st.name, getClassName(st.classId), getSectionName(st.classId, st.sectionId), getAttendanceLabel(dayMap[st.id])
+          filename: `attendance_daily${subject ? '_' + subject.name : ''}_${uiState.reportDate}.csv`,
+          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'الشعبة', 'المادة', 'الحالة'],
+          rows: reportRows.map(r => [
+            r.idx,
+            r.st.code || '',
+            r.st.name,
+            getClassName(r.st.classId),
+            getSectionName(r.st.classId, r.st.sectionId),
+            subject ? subject.name : 'الكل / عام',
+            r.statusLabel
           ])
         };
 
@@ -7304,19 +7715,19 @@
             <div class="report-sum-box"><div>متأخر</div><strong>${cL}</strong></div>
             <div class="report-sum-box"><div>بعذر</div><strong>${cE}</strong></div>
           </div>
-          ${filteredStudents.length === 0 ? '<p>لا يوجد طلاب.</p>' : `
+          ${reportRows.length === 0 ? '<p>لا يوجد طلاب مطابقون للتصفية المحددة.</p>' : `
             <table class="report-table">
               <thead>
                 <tr><th>م</th><th>الرقم</th><th>اسم الطالب</th><th>الصف والشعبة</th><th>الحالة</th></tr>
               </thead>
               <tbody>
-                ${filteredStudents.map((st, i) => `
+                ${reportRows.map(r => `
                   <tr>
-                    <td>${i + 1}</td>
-                    <td>${escapeHtml(st.code || '—')}</td>
-                    <td><strong>${escapeHtml(st.name)}</strong></td>
-                    <td>${escapeHtml(getClassName(st.classId))} - ${escapeHtml(getSectionName(st.classId, st.sectionId))}</td>
-                    <td><strong>${getAttendanceLabel(dayMap[st.id])}</strong></td>
+                    <td>${r.idx}</td>
+                    <td>${escapeHtml(r.st.code || '—')}</td>
+                    <td><strong>${escapeHtml(r.st.name)}</strong></td>
+                    <td>${escapeHtml(getClassName(r.st.classId))} - ${escapeHtml(getSectionName(r.st.classId, r.st.sectionId))}</td>
+                    <td><strong>${escapeHtml(r.statusLabel)}</strong></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -7324,29 +7735,32 @@
           `}
         `;
       } else if (uiState.reportType === 'attendance_summary') {
-        title = 'التقرير التراكمي لحضور وغيابات الطلاب';
-        subtitle = `${classLabel} - ${secLabel}`;
-        const allDates = Object.keys(appData.attendance);
+        const subject = uiState.reportSubjectId !== 'all' ? getSubjectById(uiState.reportSubjectId) : null;
+        const targetStudents = subject
+          ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id))
+          : filteredStudents;
 
-        const rowsData = filteredStudents.map(st => {
-          let p = 0, a = 0, l = 0, e = 0;
-          allDates.forEach(d => {
-            const v = appData.attendance[d]?.[st.id];
-            if (v === 'present') p++;
-            else if (v === 'absent') a++;
-            else if (v === 'late') l++;
-            else if (v === 'excused') e++;
-          });
-          return { st, p, a, l, e, totalDays: p + a + l + e };
+        title = subject
+          ? `التقرير التراكمي لحضور وغيابات الطلاب — مادة (${getSubjectLabelWithClass(subject)})`
+          : 'التقرير التراكمي لحضور وغيابات الطلاب (جميع المواد والسجلات)';
+        subtitle = `${classLabel} - ${secLabel}${subject ? ` | المادة: ${subject.name}` : ''}`;
+
+        const rowsData = targetStudents.map(st => {
+          const sum = getStudentAttendanceSummary(st.id, subject ? subject.id : 'all');
+          return { st, p: sum.present, a: sum.absent, l: sum.late, e: sum.excused, totalDays: sum.total };
         });
 
         currentReportExport = {
-          filename: `attendance_summary_${todayISO()}.csv`,
-          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'حاضر', 'غائب', 'متأخر', 'بعذر', 'إجمالي الأيام المسجلة'],
-          rows: rowsData.map((r, i) => [i + 1, r.st.code || '', r.st.name, getClassName(r.st.classId), r.p, r.a, r.l, r.e, r.totalDays])
+          filename: `attendance_summary${subject ? '_' + subject.name : ''}_${todayISO()}.csv`,
+          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'المادة', 'حاضر', 'غائب', 'متأخر', 'بعذر', 'إجمالي السجلات'],
+          rows: rowsData.map((r, i) => [
+            i + 1, r.st.code || '', r.st.name, getClassName(r.st.classId),
+            subject ? subject.name : 'الكل / عام',
+            r.p, r.a, r.l, r.e, r.totalDays
+          ])
         };
 
-        bodyHtml = rowsData.length === 0 ? '<p>لا يوجد طلاب.</p>' : `
+        bodyHtml = rowsData.length === 0 ? '<p>لا يوجد طلاب مطابقون للتصفية المحددة.</p>' : `
           <table class="report-table">
             <thead>
               <tr>
@@ -7501,7 +7915,7 @@
           ${bodyHtml}
 
           <div class="report-footer">
-            <div>توقيع المحاسب / شؤون الطلاب: ........................</div>
+            <div>توقيع المدرس / شؤون الطلاب: ........................</div>
             <div>ختم وتوقيع مدير المدرسة: ........................</div>
           </div>
         </div>
@@ -7979,7 +8393,7 @@
     // =========================================================================
     // 17. Settings, Backup/Restore (JSON -> Firestore), Sample Data & Reset
     // =========================================================================
-    function renderSettings(container) {
+   function renderSettings(container) {
       container.innerHTML = `
         <div class="grid-2">
           <div class="card">
@@ -8071,7 +8485,7 @@
     function exportBackupJSON() {
       const payload = {
         exportedAt: new Date().toISOString(),
-        version: '4.0-firebase',
+        version: '4.1-firebase',
         data: appData
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -8124,10 +8538,12 @@
       });
 
       Object.keys(normalized.attendance).forEach(dateKey => {
-        const records = normalized.attendance[dateKey];
-        if (records && typeof records === 'object') {
-          ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: { records } });
-        }
+        const dayObj = normalizeAttendanceDay(normalized.attendance[dateKey]);
+        ops.push({
+          type: 'set',
+          ref: doc(db, 'attendance', dateKey),
+          data: { records: dayObj.records, bySubject: dayObj.bySubject }
+        });
       });
 
       Object.keys(normalized.grades).forEach(stId => {
@@ -8177,6 +8593,7 @@
           uiState.planSubjectId = '';
           uiState.planStatus = 'all';
           uiState.planSearch = '';
+          uiState.attSubjectId = '';
           uiState.gradeClassId = normalized.classes[0]?.id || '';
           uiState.gradeSubjectId = '';
           uiState.evalClassId = '';
@@ -8387,7 +8804,12 @@
           }
         ],
         attendance: {
-          [today]: { [st1]: 'present', [st2]: 'present', [st3]: 'absent', [st4]: 'late' }
+          [today]: {
+            records: { [st1]: 'present', [st2]: 'present', [st3]: 'absent', [st4]: 'late' },
+            bySubject: {
+              [sub9Math.id]: { [st1]: 'present', [st2]: 'present', [st3]: 'absent' }
+            }
+          }
         },
         grades: {
           [st1]: {
@@ -8457,6 +8879,9 @@
         uiState.planSubjectId = '';
         uiState.planStatus = 'all';
         uiState.planSearch = '';
+        uiState.attClassId = c9;
+        uiState.attSectionId = '';
+        uiState.attSubjectId = '';
         uiState.gradeClassId = c9;
         uiState.gradeSectionId = '';
         uiState.gradeSubjectId = sub9Math.id;
@@ -8491,6 +8916,9 @@
         uiState.planSubjectId = '';
         uiState.planStatus = 'all';
         uiState.planSearch = '';
+        uiState.attClassId = '';
+        uiState.attSectionId = '';
+        uiState.attSubjectId = '';
         uiState.gradeClassId = '';
         uiState.gradeSectionId = '';
         uiState.gradeSubjectId = '';
@@ -8518,6 +8946,7 @@
     // =========================================================================
     Object.assign(window, {
       uiState,
+      canViewFinancials,
       handleLogin,
       openFirstAdminSetupModal,
       handleFirstAdminSetup,
@@ -8609,10 +9038,3 @@
   </script>
 </body>
 </html>
-
-
-
-
-
-
- 
