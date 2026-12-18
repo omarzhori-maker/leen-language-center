@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>نظام الإدارة المدرسية المتكامل</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -627,6 +629,120 @@
       cursor: not-allowed;
     }
 
+    /* Bulk Toolbar & Quick Filter Chips */
+    .bulk-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-right: 4px solid var(--primary);
+      border-radius: 8px;
+    }
+
+    .bulk-actions-info {
+      font-size: 0.86rem;
+      color: var(--secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .bulk-actions-btns {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .quick-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      padding: 0.65rem 0.85rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .quick-filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--secondary);
+      padding: 0.36rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+    }
+
+    .quick-filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .quick-filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .quick-filter-btn.active .qf-count {
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+
+    .qf-count {
+      background: var(--bg);
+      color: var(--text);
+      padding: 0.06rem 0.42rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .queue-progress-box {
+      padding: 0.85rem 1rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .queue-warn-banner {
+      padding: 0.7rem 0.9rem;
+      border-radius: 8px;
+      background: var(--warning-light);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .pdf-progress-wrap {
+      padding: 1rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
     /* Forms & Filters */
     .filters-bar {
       display: flex;
@@ -999,6 +1115,12 @@
     tr.row-current-week:hover {
       background: #dbeafe;
     }
+    tr.row-sent {
+      background: #f0fdf4;
+    }
+    tr.row-sent:hover {
+      background: #dcfce7;
+    }
 
     /* Badges */
     .badge {
@@ -1123,7 +1245,7 @@
     }
 
     .modal.modal-lg {
-      max-width: 780px;
+      max-width: 880px;
     }
 
     @keyframes popIn {
@@ -1684,6 +1806,11 @@
       .table-responsive.mobile-cards tbody tr.row-current-week {
         background: #eff6ff;
         border-color: #bfdbfe;
+      }
+
+      .table-responsive.mobile-cards tbody tr.row-sent {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
       }
 
       .table-responsive.mobile-cards tbody td {
@@ -2447,6 +2574,16 @@
       dirtyStudents: {}
     };
 
+    const bulkEvalQueueState = {
+      items: [], // { studentId, evalId }
+      scopeSubjectId: 'all'
+    };
+
+    const bulkFeeQueueState = {
+      studentIds: [],
+      sentMap: {} // { [studentId]: timestamp }
+    };
+
     const uiState = {
       subjectClassId: '',
       planClassId: '',
@@ -2705,7 +2842,6 @@
           if (!hasUnsavedGrades()) {
             appData.grades = gMap;
           } else {
-            // ندمج فقط المواد التي لم يقم المستخدم بتعديلها حالياً
             Object.keys(gMap).forEach(stId => {
               if (!gradeDraftState.dirtyStudents[stId]) {
                 appData.grades[stId] = gMap[stId];
@@ -2721,7 +2857,6 @@
         activeUnsubs.push(unsub);
       }
 
-      // فتح فوري بدون انتظار معلق على الموبايل أو الشبكة البطيئة (حد أقصى 600ms)
       return Promise.race([
         Promise.all(requiredInitialLoads),
         new Promise(resolve => setTimeout(resolve, 600))
@@ -2750,7 +2885,6 @@
       try {
         const userRef = doc(db, 'users', fbUser.uid);
 
-        // فتح فوري باستخدام الملف المحفوظ مؤقتاً إذا كان موجوداً
         const cachedProfile = loadCachedProfile(fbUser.uid);
         if (cachedProfile) {
           currentUser = cachedProfile;
@@ -2758,7 +2892,6 @@
           showAppScreen();
           subscribeToAuthorizedCollections(cachedProfile.role);
           updateDoc(userRef, { lastLoginAt: nowDateTimeLabel() }).catch(() => {});
-          // تحقق صامت بالخلفية
           getDoc(userRef).then(snap => {
             if (!snap.exists()) {
               logout(true);
@@ -2782,7 +2915,6 @@
           return;
         }
 
-        // أول دخول على هذا الجهاز
         let userSnap = await getDoc(userRef);
 
         if (!userSnap.exists()) {
@@ -2828,7 +2960,6 @@
         currentUser = profile;
         saveCachedProfile(profile);
 
-        // تحديث وقت الدخول بالخلفية بدون تعطيل الفتح
         updateDoc(userRef, { lastLoginAt: nowDateTimeLabel() }).catch(() => {});
 
         await subscribeToAuthorizedCollections(profile.role);
@@ -3122,6 +3253,9 @@
       attDraftState.map = {};
       attDraftState.dirty = false;
       gradeDraftState.dirtyStudents = {};
+      bulkEvalQueueState.items = [];
+      bulkFeeQueueState.studentIds = [];
+      bulkFeeQueueState.sentMap = {};
       currentUser = null;
       currentPage = 'dashboard';
       historyInitialized = false;
@@ -3286,7 +3420,7 @@
     }
 
     // =========================================================================
-    // 4. Utilities, Calculation Helpers & Image Export Engine
+    // 4. Utilities, Calculation Helpers, PDF & Image Export Engine
     // =========================================================================
     function uid(prefix = 'id') {
       return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
@@ -3323,9 +3457,30 @@
         .replace(/'/g, '&#39;');
     }
 
+    function sanitizeFilename(str) {
+      return String(str || 'file').replace(/[\\/:*?"<>|]/g, '_').trim();
+    }
+
     function formatMoney(num) {
       const n = Number(num) || 0;
       return n.toLocaleString('en-US') + ' ' + escapeHtml(appData.settings.currency || '');
+    }
+
+    function formatMoneyPlain(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('en-US') + ' ' + (appData.settings.currency || '');
+    }
+
+    function saveBlobAsFile(blob, filename) {
+      const safeName = sanitizeFilename(filename);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = safeName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function showToast(msg, type = 'success') {
@@ -3341,13 +3496,10 @@
       }, 3000);
     }
 
-    async function exportHtmlSheetAsImage(sheetHtml, filename = 'report.png', shareOnMobile = false) {
+    async function renderHtmlSheetToCanvas(sheetHtml) {
       if (typeof window.html2canvas !== 'function') {
-        showToast('مكتبة تحويل الصور غير متوفرة حالياً (تحقق من الاتصال بالإنترنت)', 'error');
-        return;
+        throw new Error('مكتبة html2canvas غير متوفرة حالياً (تحقق من الاتصال بالإنترنت)');
       }
-
-      showToast('جارٍ تجهيز التقرير كصورة...', 'warning');
 
       const wrapper = document.createElement('div');
       wrapper.style.position = 'fixed';
@@ -3362,47 +3514,79 @@
       document.body.appendChild(wrapper);
 
       try {
-        await new Promise(r => setTimeout(r, 80));
-        const canvas = await window.html2canvas(wrapper, {
+        await new Promise(r => setTimeout(r, 60));
+        return await window.html2canvas(wrapper, {
           scale: 2,
           useCORS: true,
           backgroundColor: '#ffffff',
           logging: false
         });
+      } finally {
+        wrapper.remove();
+      }
+    }
 
+    async function renderHtmlSheetToPdfBlob(sheetHtml) {
+      if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+        throw new Error('مكتبة jsPDF غير متوفرة حالياً (تحقق من الاتصال بالإنترنت)');
+      }
+
+      const canvas = await renderHtmlSheetToCanvas(sheetHtml);
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 8;
+      const usableWidth = pageWidth - margin * 2;
+      const usableHeight = pageHeight - margin * 2;
+      const imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+      pdf.addImage(imgData, 'JPEG', margin, margin, usableWidth, imgHeight);
+
+      let heightLeft = imgHeight - usableHeight;
+      let pageIndex = 1;
+      while (heightLeft > 2) {
+        pdf.addPage();
+        const yPos = margin - usableHeight * pageIndex;
+        pdf.addImage(imgData, 'JPEG', margin, yPos, usableWidth, imgHeight);
+        // تغطية هوامش الأعلى والأسفل لضمان نظافة التقطيع بين الصفحات
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, pageWidth, margin, 'F');
+        pdf.rect(0, pageHeight - margin, pageWidth, margin, 'F');
+        heightLeft -= usableHeight;
+        pageIndex++;
+      }
+
+      return pdf.output('blob');
+    }
+
+    async function exportHtmlSheetAsImage(sheetHtml, filename = 'report.png', shareOnMobile = false) {
+      showToast('جارٍ تجهيز التقرير كصورة...', 'warning');
+      try {
+        const canvas = await renderHtmlSheetToCanvas(sheetHtml);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
         if (!blob) throw new Error('فشل توليد الصورة');
 
-        const safeName = filename.replace(/[\\/:*?"<>|]/g, '_');
+        const safeName = sanitizeFilename(filename);
 
         if (shareOnMobile && navigator.share && navigator.canShare) {
           const file = new File([blob], safeName, { type: 'image/png' });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: safeName,
-              files: [file]
-            });
+            await navigator.share({ title: safeName, files: [file] });
             showToast('تمت مشاركة الصورة بنجاح');
             return;
           }
         }
 
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = safeName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        saveBlobAsFile(blob, safeName);
         showToast('تم حفظ التقرير كصورة (PNG) بنجاح');
       } catch (err) {
         if (err?.name !== 'AbortError') {
           console.error(err);
           showToast('تعذر تصدير الصورة: ' + (err?.message || ''), 'error');
         }
-      } finally {
-        wrapper.remove();
       }
     }
 
@@ -3544,6 +3728,8 @@
         .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
       const remaining = totalFee - paid;
+      const paidPercent = totalFee > 0 ? Math.round((paid / totalFee) * 100) : (paid > 0 ? 100 : 0);
+
       let status = 'unset';
       if (totalFee > 0) {
         status = remaining <= 0 ? 'paid' : 'incomplete';
@@ -3563,6 +3749,7 @@
         totalFee,
         paid,
         remaining,
+        paidPercent,
         status
       };
     }
@@ -3964,6 +4151,40 @@
       return lines.join('\n');
     }
 
+    function buildFeeReminderWhatsAppMessage(student) {
+      const schoolName = appData.settings.schoolName || 'المدرسة';
+      const s = getStudentFeeSummary(student);
+      const classText = `${getClassName(student.classId)}${student.sectionId ? ' - شعبة ' + getSectionName(student.classId, student.sectionId) : ''}`;
+      const studentPayments = appData.payments
+        .filter(p => p.studentId === student.id)
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      const lines = [
+        `*${schoolName}*`,
+        ``,
+        `نرجو من الطالب/ة المحترم: *${student.name}*`,
+        `🏫 الصف والشعبة: ${classText}`,
+        ``
+      ];
+
+      if (studentPayments.length > 0) {
+        lines.push(`لقد تم استلام الدفعات التالية:`);
+        studentPayments.forEach((p, idx) => {
+          const noteTxt = p.note ? ` (${p.note})` : '';
+          lines.push(`• الدفعة ${idx + 1}: ${formatMoneyPlain(p.amount)} بتاريخ ${p.date || '—'}${noteTxt}`);
+        });
+      } else {
+        lines.push(`لم يتم تسديد أي دفعة من القسط حتى الآن.`);
+      }
+
+      lines.push(``);
+      lines.push(`💰 القسط الصافي: ${formatMoneyPlain(s.netFee)} | المدفوع: ${formatMoneyPlain(s.paid)} (${s.paidPercent}%) | *المتبقي: ${formatMoneyPlain(Math.max(0, s.remaining))}*`);
+      lines.push(``);
+      lines.push(`نرجو منكم التكرم بتسديد باقي الدفعات المستحقة في أقرب وقت ممكن. شكراً لتعاونكم.`);
+
+      return lines.join('\n');
+    }
+
     function downloadCSV(filename, headers, rows) {
       const escapeCell = (val) => {
         const s = val === null || val === undefined ? '' : String(val);
@@ -3975,14 +4196,7 @@
       ];
       const csvContent = '\uFEFF' + lines.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveBlobAsFile(blob, filename);
       showToast('تم تصدير ملف Excel (CSV) بنجاح');
     }
 
@@ -5741,7 +5955,6 @@
         attDraftState.dirty = false;
       }
 
-      // الافتراضي: جميع الأزرار مفعلة حضور (ON)، إلا إذا كان مسجلاً غياب (OFF) في قاعدة البيانات
       list.forEach(st => {
         if (!attDraftState.map[st.id]) {
           attDraftState.map[st.id] = (dayMap[st.id] === 'absent') ? 'absent' : 'present';
@@ -6445,7 +6658,7 @@
     }
 
     // =========================================================================
-    // 13. Student Evaluations, Auto-Analysis, WhatsApp & Image/PDF Export
+    // 13. Student Evaluations, Auto-Analysis, Bulk PDF/ZIP & WhatsApp Queue
     // =========================================================================
     function openStudentEvaluation(studentId, subjectId = 'all') {
       const st = appData.students.find(s => s.id === studentId);
@@ -6469,6 +6682,15 @@
         });
     }
 
+    function getEvalTargetStudentsAndScope() {
+      const filteredStudents = getFilteredStudents(uiState.evalSearch, uiState.evalClassId, uiState.evalSectionId);
+      const scopeSubjectId = uiState.evalSubjectId || 'all';
+      const targetStudents = (scopeSubjectId !== 'all')
+        ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, scopeSubjectId))
+        : filteredStudents;
+      return { filteredStudents, targetStudents, scopeSubjectId };
+    }
+
     function renderEvaluations(container) {
       const filteredStudents = getFilteredStudents(uiState.evalSearch, uiState.evalClassId, uiState.evalSectionId);
 
@@ -6480,7 +6702,11 @@
       const student = appData.students.find(s => s.id === uiState.evalStudentId) || null;
       const studentSubjects = student ? getStudentSubjects(student) : [];
 
-      if (uiState.evalSubjectId !== 'all' && !studentSubjects.some(s => s.id === uiState.evalSubjectId)) {
+      const scopeFilterSubjects = uiState.evalClassId
+        ? getSubjectsByClass(uiState.evalClassId)
+        : (student && studentSubjects.length > 0 ? studentSubjects : appData.subjects);
+
+      if (uiState.evalSubjectId !== 'all' && !scopeFilterSubjects.some(s => s.id === uiState.evalSubjectId)) {
         uiState.evalSubjectId = 'all';
       }
 
@@ -6497,8 +6723,14 @@
       const att = student ? getStudentAttendanceSummary(student.id, activeScope) : null;
       const studentEvals = student ? getStudentEvaluationsSorted(student.id) : [];
 
+      const { targetStudents } = getEvalTargetStudentsAndScope();
+      const scopeSubObj = uiState.evalSubjectId !== 'all' ? getSubjectById(uiState.evalSubjectId) : null;
+      const scopeLabelText = scopeSubObj ? `مادة: ${scopeSubObj.name}` : 'تقييم شامل لجميع المواد';
+      const classLabelText = uiState.evalClassId ? getClassName(uiState.evalClassId) : 'جميع الصفوف';
+      const secLabelText = uiState.evalSectionId ? 'شعبة ' + getSectionName(uiState.evalClassId, uiState.evalSectionId) : 'جميع الشُعب';
+
       const formDate = editingEval ? editingEval.date : todayISO();
-      const formScope = editingEval ? editingEval.subjectId : uiState.evalSubjectId;
+      const formScope = editingEval ? editingEval.subjectId : (studentSubjects.some(s => s.id === uiState.evalSubjectId) ? uiState.evalSubjectId : 'all');
       const formPct = editingEval
         ? (editingEval.percentage !== null && editingEval.percentage !== undefined ? editingEval.percentage : '')
         : (perf && perf.percentage !== null ? perf.percentage : '');
@@ -6537,7 +6769,7 @@
             </div>
             <div class="form-group grow">
               <label class="form-label">الطالب *</label>
-              <select class="form-control" onchange="uiState.evalStudentId=this.value; uiState.evalSubjectId='all'; uiState.evalEditingId=''; renderCurrentPage()">
+              <select class="form-control" onchange="uiState.evalStudentId=this.value; uiState.evalEditingId=''; renderCurrentPage()">
                 ${filteredStudents.length === 0
                   ? '<option value="">لا يوجد طلاب مطابقون</option>'
                   : filteredStudents.map(st => `<option value="${st.id}" ${st.id===uiState.evalStudentId?'selected':''}>${escapeHtml(st.name)} (${escapeHtml(getClassName(st.classId))}${st.sectionId ? ' - ' + escapeHtml(getSectionName(st.classId, st.sectionId)) : ''})</option>`).join('')}
@@ -6546,8 +6778,29 @@
             <div class="form-group grow">
               <label class="form-label">نطاق التقييم</label>
               <select class="form-control" id="eval-scope-filter" ${editingEval ? 'disabled' : ''} onchange="uiState.evalSubjectId=this.value; renderCurrentPage()">
-                ${buildSubjectOptionsList(studentSubjects, formScope, 'تقييم شامل لجميع المواد', false, 'all')}
+                ${buildSubjectOptionsList(scopeFilterSubjects, uiState.evalSubjectId, 'تقييم شامل لجميع المواد', !uiState.evalClassId, 'all')}
               </select>
+            </div>
+          </div>
+
+          <div class="bulk-actions-bar">
+            <div class="bulk-actions-info">
+              <strong style="color:var(--text);">العمليات الجماعية على القائمة المصفّاة (${targetStudents.length} طالب)</strong>
+              <span>النطاق: ${escapeHtml(classLabelText)} • ${escapeHtml(secLabelText)} • ${escapeHtml(scopeLabelText)}</span>
+            </div>
+            <div class="bulk-actions-btns">
+              <button type="button" class="btn btn-sm btn-primary" id="bulk-eval-gen-btn" ${targetStudents.length === 0 ? 'disabled' : ''} onclick="bulkGenerateAndSaveEvaluations()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                توليد وحفظ التقييمات تلقائياً للجميع
+              </button>
+              <button type="button" class="btn btn-sm btn-outline" id="bulk-eval-pdf-btn" ${targetStudents.length === 0 ? 'disabled' : ''} onclick="bulkExportEvaluationsPDF()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+                تصدير جميع التقييمات PDF (باسم كل طالب)
+              </button>
+              <button type="button" class="btn btn-sm btn-whatsapp" id="bulk-eval-wa-btn" ${targetStudents.length === 0 ? 'disabled' : ''} onclick="openBulkEvalWhatsAppQueue()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                حفظ وإرسال واتساب للجميع (طابور الإرسال الجماعي)
+              </button>
             </div>
           </div>
 
@@ -6575,7 +6828,7 @@
             </div>
 
             ${perf.subjectStats.length === 0 ? `
-              <div style="margin-top:0.85rem;font-size:0.88rem;color:var(--text-muted);">لم يتم تسجيل مواد دراسية لهذا الطالب بعد.</div>
+              <div style="margin-top:0.85rem;font-size:0.88rem;color:var(--text-muted);">لم يتم تسجيل مواد دراسية لهذا الطالب ضمن النطاق المحدد.</div>
             ` : `
               <div class="eval-subjects-grid">
                 ${perf.subjectStats.map(s => {
@@ -6679,6 +6932,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                   حفظ وإرسال واتساب
                 </button>
+                <button type="button" class="btn btn-outline" onclick="downloadCurrentFormAsPDF('${student.id}')">تحميل PDF باسم الطالب</button>
                 <button type="button" class="btn btn-soft-primary" onclick="exportCurrentFormAsImage('${student.id}', false)">حفظ التقييم كصورة</button>
                 <button type="button" class="btn btn-soft-info" onclick="exportCurrentFormAsImage('${student.id}', true)">مشاركة الصورة (واتساب)</button>
                 <button type="button" class="btn btn-outline" onclick="copyCurrentFormWhatsAppText('${student.id}')">نسخ النص</button>
@@ -6732,9 +6986,10 @@
                           <td data-label="إجراءات" class="cell-full">
                             <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                               <button class="btn btn-sm btn-whatsapp" onclick="openWhatsAppForEvaluation('${ev.id}')">واتساب</button>
+                              <button class="btn btn-sm btn-soft-primary" onclick="downloadSingleEvaluationPDF('${ev.id}')">تحميل PDF</button>
                               <button class="btn btn-sm btn-soft-primary" onclick="exportSingleEvaluationAsImage('${ev.id}', false)">صورة</button>
                               <button class="btn btn-sm btn-soft-info" onclick="exportSingleEvaluationAsImage('${ev.id}', true)">مشاركة صورة</button>
-                              <button class="btn btn-sm btn-outline" onclick="printSingleEvaluation('${ev.id}')">PDF A4</button>
+                              <button class="btn btn-sm btn-outline" onclick="printSingleEvaluation('${ev.id}')">طباعة A4</button>
                               <button class="btn btn-sm btn-outline" onclick="startEditEvaluation('${ev.id}')">تعديل</button>
                               <button class="btn btn-sm btn-soft-danger" onclick="deleteEvaluation('${ev.id}')">حذف</button>
                             </div>
@@ -6899,6 +7154,24 @@
       }
     }
 
+    async function downloadCurrentFormAsPDF(studentId) {
+      const student = appData.students.find(s => s.id === studentId);
+      if (!student) return;
+      const draft = readEvaluationFormDraft(student);
+      if (!draft.evaluationText && !draft.recommendations) {
+        showToast('اكتب التقييم أو اضغط التوليد التلقائي أولاً', 'warning');
+        return;
+      }
+      showToast('جارٍ تجهيز ملف PDF باسم الطالب...', 'warning');
+      try {
+        const blob = await renderHtmlSheetToPdfBlob(buildEvaluationSheetHTML(draft, student));
+        saveBlobAsFile(blob, `تقييم_${student.name}_${draft.date}.pdf`);
+        showToast(`تم تنزيل تقييم_${student.name}_${draft.date}.pdf بنجاح`);
+      } catch (err) {
+        showToast('تعذر توليد ملف PDF: ' + (err?.message || ''), 'error');
+      }
+    }
+
     function exportCurrentFormAsImage(studentId, shareOnMobile = false) {
       const student = appData.students.find(s => s.id === studentId);
       if (!student) return;
@@ -6985,6 +7258,7 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          <button class="btn btn-outline" onclick="downloadSingleEvaluationPDF('${ev.id}')">تحميل PDF باسم الطالب</button>
           <button class="btn btn-soft-primary" onclick="exportSingleEvaluationAsImage('${ev.id}', false)">حفظ كصورة (PNG)</button>
           <button class="btn btn-soft-info" onclick="exportSingleEvaluationAsImage('${ev.id}', true)">مشاركة الصورة</button>
           <button class="btn btn-outline" onclick="copyTextToClipboard(document.getElementById('wa-msg-inp').value)">نسخ النص</button>
@@ -7109,12 +7383,381 @@
       window.print();
     }
 
+    async function downloadSingleEvaluationPDF(evalId) {
+      const ev = appData.evaluations.find(x => x.id === evalId);
+      if (!ev) return;
+      const st = appData.students.find(s => s.id === ev.studentId);
+      if (!st) return;
+      showToast(`جارٍ تجهيز ملف PDF للطالب ${st.name}...`, 'warning');
+      try {
+        const blob = await renderHtmlSheetToPdfBlob(buildEvaluationSheetHTML(ev, st));
+        saveBlobAsFile(blob, `تقييم_${st.name}_${ev.date}.pdf`);
+        showToast(`تم تنزيل تقييم_${st.name}_${ev.date}.pdf بنجاح`);
+      } catch (err) {
+        showToast('تعذر توليد ملف PDF: ' + (err?.message || ''), 'error');
+      }
+    }
+
     function exportSingleEvaluationAsImage(evalId, shareOnMobile = false) {
       const ev = appData.evaluations.find(x => x.id === evalId);
       if (!ev) return;
       const st = appData.students.find(s => s.id === ev.studentId);
       if (!st) return;
       exportHtmlSheetAsImage(buildEvaluationSheetHTML(ev, st), `تقييم_${st.name}_${ev.date}.png`, shareOnMobile);
+    }
+
+    // -------------------------------------------------------------------------
+    // Bulk Evaluation Operations: Auto-Generate, Bulk PDF/ZIP, WhatsApp Queue
+    // -------------------------------------------------------------------------
+    async function ensureAndSaveEvaluationsForTargets(targetStudents, scopeSubjectId, overwriteToday = true) {
+      const today = todayISO();
+      const scopeSubObj = scopeSubjectId !== 'all' ? getSubjectById(scopeSubjectId) : null;
+      const subjectNameSnapshot = scopeSubObj ? scopeSubObj.name : '';
+      const ops = [];
+      const resultPairs = []; // { student, evalObj }
+
+      targetStudents.forEach(st => {
+        const studentEvals = getStudentEvaluationsSorted(st.id);
+        const existingToday = studentEvals.find(ev => ev.subjectId === scopeSubjectId && ev.date === today);
+        const existingAnyDate = studentEvals.find(ev => ev.subjectId === scopeSubjectId);
+
+        if (!overwriteToday && existingAnyDate) {
+          resultPairs.push({ student: st, evalObj: existingAnyDate });
+          return;
+        }
+
+        const draft = generateAutoEvaluationDraft(st, scopeSubjectId);
+
+        if (existingToday) {
+          const updatedFields = {
+            subjectNameSnapshot,
+            percentage: draft.percentage,
+            ratingLabel: draft.ratingLabel,
+            evaluationText: draft.evaluationText,
+            recommendations: draft.recommendations,
+            includeGradesInMsg: true
+          };
+          ops.push({ type: 'update', ref: doc(db, 'evaluations', existingToday.id), data: updatedFields });
+          const mergedObj = { ...existingToday, ...updatedFields };
+          const idx = appData.evaluations.findIndex(x => x.id === existingToday.id);
+          if (idx >= 0) appData.evaluations[idx] = mergedObj;
+          resultPairs.push({ student: st, evalObj: mergedObj });
+        } else {
+          const newId = uid('ev');
+          const newPayload = {
+            studentId: st.id,
+            date: today,
+            subjectId: scopeSubjectId,
+            subjectNameSnapshot,
+            percentage: draft.percentage,
+            ratingLabel: draft.ratingLabel,
+            evaluationText: draft.evaluationText,
+            recommendations: draft.recommendations,
+            includeGradesInMsg: true,
+            whatsappSentAt: null,
+            createdAt: new Date().toISOString()
+          };
+          ops.push({ type: 'set', ref: doc(db, 'evaluations', newId), data: newPayload });
+          const createdObj = { id: newId, ...newPayload };
+          appData.evaluations.push(createdObj);
+          resultPairs.push({ student: st, evalObj: createdObj });
+        }
+      });
+
+      if (ops.length > 0) {
+        await commitBatchOps(ops);
+      }
+      return { resultPairs, opsCount: ops.length };
+    }
+
+    async function bulkGenerateAndSaveEvaluations() {
+      const { targetStudents, scopeSubjectId } = getEvalTargetStudentsAndScope();
+      if (targetStudents.length === 0) {
+        showToast('لا يوجد طلاب في القائمة المصفاة الحالية', 'warning');
+        return;
+      }
+
+      const scopeSub = scopeSubjectId !== 'all' ? getSubjectById(scopeSubjectId) : null;
+      const scopeName = scopeSub ? `مادة (${scopeSub.name})` : 'شامل لجميع المواد';
+      if (!confirm(`سيتم توليد وحفظ التقييمات والتوصيات تلقائياً لـ (${targetStudents.length} طالب) ضمن نطاق: ${scopeName}.\nهل تريد المتابعة؟`)) return;
+
+      const btn = document.getElementById('bulk-eval-gen-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التوليد والحفظ...'; }
+
+      try {
+        await ensureAndSaveEvaluationsForTargets(targetStudents, scopeSubjectId, true);
+        showToast(`تم توليد وحفظ التقييمات تلقائياً لـ ${targetStudents.length} طالب بنجاح`);
+        renderCurrentPage();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function bulkExportEvaluationsPDF() {
+      const { targetStudents, scopeSubjectId } = getEvalTargetStudentsAndScope();
+      if (targetStudents.length === 0) {
+        showToast('لا يوجد طلاب في القائمة المصفاة الحالية', 'warning');
+        return;
+      }
+
+      if (!window.jspdf || typeof window.jspdf.jsPDF !== 'function') {
+        showToast('مكتبة jsPDF غير متوفرة حالياً (تحقق من الاتصال بالإنترنت)', 'error');
+        return;
+      }
+      if (targetStudents.length > 1 && typeof window.JSZip !== 'function') {
+        showToast('مكتبة JSZip غير متوفرة حالياً (تحقق من الاتصال بالإنترنت)', 'error');
+        return;
+      }
+
+      const today = todayISO();
+      const scopeSubObj = scopeSubjectId !== 'all' ? getSubjectById(scopeSubjectId) : null;
+      const classLabel = uiState.evalClassId ? getClassName(uiState.evalClassId) : 'جميع_الصفوف';
+      const secLabel = uiState.evalSectionId ? ('شعبة_' + getSectionName(uiState.evalClassId, uiState.evalSectionId)) : 'جميع_الشعب';
+
+      openModal(
+        'تصدير جميع التقييمات PDF (باسم كل طالب)',
+        `
+          <div class="pdf-progress-wrap">
+            <div class="spinner" style="border-color:rgba(37,99,235,0.2);border-top-color:var(--primary);"></div>
+            <div style="font-weight:700;font-size:1rem;" id="pdf-bulk-status">جارٍ تحضير ملفات PDF...</div>
+            <div style="width:100%;max-width:420px;">
+              <div class="progress-bar-bg" style="height:12px;">
+                <div class="progress-bar-fill" id="pdf-bulk-bar" style="width:0%;background:var(--primary);"></div>
+              </div>
+              <div style="font-size:0.84rem;color:var(--secondary);margin-top:0.35rem;" id="pdf-bulk-counter">0 / ${targetStudents.length}</div>
+            </div>
+          </div>
+        `,
+        `<button class="btn btn-outline" disabled id="pdf-bulk-close-btn" onclick="closeModal()">إغلاق</button>`
+      );
+
+      try {
+        const zip = targetStudents.length > 1 ? new window.JSZip() : null;
+        const usedNames = new Set();
+
+        for (let i = 0; i < targetStudents.length; i++) {
+          const st = targetStudents[i];
+          const statusEl = document.getElementById('pdf-bulk-status');
+          const barEl = document.getElementById('pdf-bulk-bar');
+          const cntEl = document.getElementById('pdf-bulk-counter');
+          if (statusEl) statusEl.textContent = `جارٍ إنشاء PDF للطالب: ${st.name}`;
+          if (barEl) barEl.style.width = `${Math.round(((i + 0.5) / targetStudents.length) * 100)}%`;
+          if (cntEl) cntEl.textContent = `${i + 1} / ${targetStudents.length}`;
+
+          const existing = getStudentEvaluationsSorted(st.id).find(ev => ev.subjectId === scopeSubjectId);
+          let evalObj = existing;
+          if (!evalObj) {
+            const draft = generateAutoEvaluationDraft(st, scopeSubjectId);
+            evalObj = {
+              id: 'draft_' + st.id,
+              studentId: st.id,
+              date: today,
+              subjectId: scopeSubjectId,
+              subjectNameSnapshot: scopeSubObj ? scopeSubObj.name : '',
+              percentage: draft.percentage,
+              ratingLabel: draft.ratingLabel,
+              evaluationText: draft.evaluationText,
+              recommendations: draft.recommendations,
+              includeGradesInMsg: true
+            };
+          }
+
+          const pdfBlob = await renderHtmlSheetToPdfBlob(buildEvaluationSheetHTML(evalObj, st));
+          let baseName = `تقييم_${sanitizeFilename(st.name)}_${evalObj.date || today}`;
+          let fileName = `${baseName}.pdf`;
+          if (usedNames.has(fileName)) {
+            fileName = `${baseName}_${sanitizeFilename(st.code || (i + 1))}.pdf`;
+          }
+          usedNames.add(fileName);
+
+          if (targetStudents.length === 1) {
+            saveBlobAsFile(pdfBlob, fileName);
+          } else {
+            zip.file(fileName, pdfBlob);
+          }
+
+          if (barEl) barEl.style.width = `${Math.round(((i + 1) / targetStudents.length) * 100)}%`;
+        }
+
+        if (zip) {
+          const statusEl = document.getElementById('pdf-bulk-status');
+          if (statusEl) statusEl.textContent = 'جارٍ ضغط الملفات في أرشيف ZIP واحد...';
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          saveBlobAsFile(zipBlob, `تقييمات_${classLabel}_${secLabel}_${today}.zip`);
+        }
+
+        closeModal();
+        showToast(targetStudents.length === 1
+          ? `تم تنزيل ملف PDF للطالب ${targetStudents[0].name} بنجاح`
+          : `تم تنزيل ملف ZIP يحتوي على ${targetStudents.length} ملف PDF بأسماء الطلاب`);
+      } catch (err) {
+        console.error(err);
+        const closeBtn = document.getElementById('pdf-bulk-close-btn');
+        if (closeBtn) closeBtn.disabled = false;
+        showToast('تعذر إتمام التصدير الجماعي: ' + (err?.message || ''), 'error');
+      }
+    }
+
+    async function openBulkEvalWhatsAppQueue() {
+      const { targetStudents, scopeSubjectId } = getEvalTargetStudentsAndScope();
+      if (targetStudents.length === 0) {
+        showToast('لا يوجد طلاب في القائمة المصفاة الحالية', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('bulk-eval-wa-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الحفظ والتحضير...'; }
+
+      try {
+        const { resultPairs, opsCount } = await ensureAndSaveEvaluationsForTargets(targetStudents, scopeSubjectId, false);
+        bulkEvalQueueState.items = resultPairs.map(p => ({ studentId: p.student.id, evalId: p.evalObj.id }));
+        bulkEvalQueueState.scopeSubjectId = scopeSubjectId;
+
+        if (opsCount > 0) {
+          showToast(`تم توليد وحفظ ${opsCount} تقييم جديد قبل فتح طابور الإرسال`);
+          renderCurrentPage();
+        }
+        renderBulkEvalWhatsAppQueueModal();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderBulkEvalWhatsAppQueueModal() {
+      const items = bulkEvalQueueState.items;
+      let sentCount = 0;
+      let invalidPhoneCount = 0;
+      const rowsData = items.map((item, idx) => {
+        const st = appData.students.find(s => s.id === item.studentId);
+        const ev = appData.evaluations.find(e => e.id === item.evalId);
+        if (!st || !ev) return null;
+        const normPhone = normalizeWhatsAppPhone(st.phone);
+        const hasValidPhone = normPhone && normPhone.length >= 7;
+        if (!hasValidPhone) invalidPhoneCount++;
+        if (ev.whatsappSentAt) sentCount++;
+        return { idx, st, ev, normPhone, hasValidPhone };
+      }).filter(Boolean);
+
+      const nextUnsent = rowsData.find(r => !r.ev.whatsappSentAt && r.hasValidPhone);
+      const classLabel = uiState.evalClassId ? getClassName(uiState.evalClassId) : 'جميع الصفوف';
+      const secLabel = uiState.evalSectionId ? 'شعبة ' + getSectionName(uiState.evalClassId, uiState.evalSectionId) : 'جميع الشُعب';
+
+      openModal(
+        `طابور الإرسال الجماعي عبر واتساب (${classLabel} - ${secLabel})`,
+        `
+          <div class="queue-progress-box">
+            <div>
+              <strong>تقدم الإرسال: <span id="eval-q-sent-count">${sentCount}</span> / ${rowsData.length}</strong>
+              <div style="font-size:0.8rem;color:var(--secondary);">اضغط "إرسال التالي" لإرسال التقييم للطالب التالي مباشرة عبر واتساب، أو أرسل لأي طالب من الجدول.</div>
+            </div>
+            <button type="button" class="btn btn-whatsapp" ${!nextUnsent ? 'disabled' : ''} onclick="sendNextInEvalWhatsAppQueue()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              ${nextUnsent ? `إرسال التالي (${escapeHtml(nextUnsent.st.name)})` : 'تم إرسال جميع الأرقام الصالحة'}
+            </button>
+          </div>
+
+          ${invalidPhoneCount > 0 ? `
+            <div class="queue-warn-banner">
+              تنبيه: يوجد (${invalidPhoneCount}) طالب أرقام هواتفهم غير مسجلة أو غير صالحة. يمكنك إرسال رابط واتساب للبقية أو تعديل الرقم لاحقاً من سجل الطلاب.
+            </div>
+          ` : ''}
+
+          <div class="table-responsive mobile-cards" style="max-height:420px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>الطالب</th>
+                  <th>رقم الهاتف (واتساب)</th>
+                  <th>حالة التقييم</th>
+                  <th>حالة الإرسال</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsData.map((r, i) => `
+                  <tr class="${r.ev.whatsappSentAt ? 'row-sent' : (!r.hasValidPhone ? 'row-warning' : '')}">
+                    <td class="cell-index">${i + 1}</td>
+                    <td data-label="الطالب">
+                      <strong>${escapeHtml(r.st.name)}</strong>
+                      <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(getClassName(r.st.classId))} ${r.st.sectionId ? '- ' + escapeHtml(getSectionName(r.st.classId, r.st.sectionId)) : ''}</div>
+                    </td>
+                    <td data-label="رقم الهاتف" dir="ltr" style="text-align:right;">
+                      ${r.hasValidPhone
+                        ? `<span class="badge badge-neutral">+${escapeHtml(r.normPhone)}</span>`
+                        : `<span class="badge badge-danger">${r.st.phone ? 'غير صالح: ' + escapeHtml(r.st.phone) : 'غير مسجل'}</span>`}
+                    </td>
+                    <td data-label="حالة التقييم">
+                      <span class="badge ${getRatingBadgeClass(r.ev.ratingLabel)}">${escapeHtml(r.ev.ratingLabel)}</span>
+                      ${r.ev.percentage !== null && r.ev.percentage !== undefined ? `<span style="font-size:0.8rem;font-weight:700;margin-right:4px;">${r.ev.percentage}%</span>` : ''}
+                    </td>
+                    <td data-label="حالة الإرسال">
+                      ${r.ev.whatsappSentAt
+                        ? `<span class="badge badge-success">تم الإرسال (${escapeHtml(r.ev.whatsappSentAt)})</span>`
+                        : `<span class="badge badge-neutral">في الانتظار</span>`}
+                    </td>
+                    <td data-label="إجراءات" class="cell-full">
+                      <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-soft-primary" onclick="downloadSingleEvaluationPDF('${r.ev.id}')">تنزيل PDF</button>
+                        <button type="button" class="btn btn-sm btn-whatsapp" ${!r.hasValidPhone ? 'disabled title="رقم الهاتف غير صالح"' : ''} onclick="sendEvalFromQueue('${r.st.id}', '${r.ev.id}')">
+                          ${r.ev.whatsappSentAt ? 'إعادة إرسال' : 'إرسال واتساب'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `,
+        `
+          <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          <button type="button" class="btn btn-soft-primary" onclick="bulkExportEvaluationsPDF()">تنزيل الكل PDF (ZIP)</button>
+          ${nextUnsent ? `<button type="button" class="btn btn-whatsapp" onclick="sendNextInEvalWhatsAppQueue()">إرسال التالي</button>` : ''}
+        `,
+        true
+      );
+    }
+
+    async function sendEvalFromQueue(studentId, evalId) {
+      const st = appData.students.find(s => s.id === studentId);
+      const ev = appData.evaluations.find(e => e.id === evalId);
+      if (!st || !ev) return;
+
+      const normPhone = normalizeWhatsAppPhone(st.phone);
+      if (!normPhone || normPhone.length < 7) {
+        showToast(`رقم الهاتف غير مسجل أو غير صالح للطالب: ${st.name}`, 'warning');
+        return;
+      }
+
+      const msg = buildEvaluationWhatsAppMessage({ student: st, ...ev });
+      const url = `https://wa.me/${encodeURIComponent(normPhone)}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener');
+
+      const sentAt = nowDateTimeLabel();
+      ev.whatsappSentAt = sentAt;
+      renderBulkEvalWhatsAppQueueModal();
+
+      updateDoc(doc(db, 'evaluations', evalId), { whatsappSentAt: sentAt }).catch(() => {});
+      showToast(`تم فتح واتساب للطالب ${st.name}`);
+    }
+
+    function sendNextInEvalWhatsAppQueue() {
+      for (const item of bulkEvalQueueState.items) {
+        const st = appData.students.find(s => s.id === item.studentId);
+        const ev = appData.evaluations.find(e => e.id === item.evalId);
+        if (!st || !ev) continue;
+        const normPhone = normalizeWhatsAppPhone(st.phone);
+        if (!ev.whatsappSentAt && normPhone && normPhone.length >= 7) {
+          sendEvalFromQueue(st.id, ev.id);
+          return;
+        }
+      }
+      showToast('تم إرسال الرسائل لجميع الطلاب ذوي الأرقام الصالحة في القائمة', 'success');
     }
 
     function exportEvaluationsCSV(studentIdFilter = 'all') {
@@ -7150,18 +7793,67 @@
     }
 
     // =========================================================================
-    // 14. Student Fees & Installments Page
+    // 14. Student Fees & Installments Page (Percentage Filters + WhatsApp Reminders)
     // =========================================================================
-    function getFilteredFeesStudents() {
+    function matchesFeeStatusFilter(sum, statusKey) {
+      switch (statusKey) {
+        case 'unpaid_0': return sum.netFee > 0 && sum.paid === 0;
+        case 'paid_25': return sum.paid > 0 && sum.paidPercent <= 25;
+        case 'paid_50': return sum.paidPercent > 25 && sum.paidPercent <= 50;
+        case 'incomplete': return sum.status === 'incomplete';
+        case 'paid': return sum.status === 'paid';
+        case 'all':
+        default:
+          return true;
+      }
+    }
+
+    function getFilteredFeesStudents(statusOverride = null) {
       const q = (uiState.feeSearch || '').trim().toLowerCase();
+      const targetStatus = statusOverride !== null ? statusOverride : uiState.feeStatus;
       return appData.students.filter(st => {
         if (uiState.feeClassId && st.classId !== uiState.feeClassId) return false;
         if (q && !`${st.name} ${st.code}`.toLowerCase().includes(q)) return false;
         const sum = getStudentFeeSummary(st);
-        if (uiState.feeStatus === 'incomplete' && sum.status !== 'incomplete') return false;
-        if (uiState.feeStatus === 'paid' && sum.status !== 'paid') return false;
-        return true;
+        return matchesFeeStatusFilter(sum, targetStatus);
       });
+    }
+
+    function getFeeCategoryCounts() {
+      const baseList = getFilteredFeesStudents('all');
+      const counts = { all: baseList.length, unpaid_0: 0, paid_25: 0, paid_50: 0, incomplete: 0, paid: 0 };
+      baseList.forEach(st => {
+        const s = getStudentFeeSummary(st);
+        if (matchesFeeStatusFilter(s, 'unpaid_0')) counts.unpaid_0++;
+        if (matchesFeeStatusFilter(s, 'paid_25')) counts.paid_25++;
+        if (matchesFeeStatusFilter(s, 'paid_50')) counts.paid_50++;
+        if (matchesFeeStatusFilter(s, 'incomplete')) counts.incomplete++;
+        if (matchesFeeStatusFilter(s, 'paid')) counts.paid++;
+      });
+      return counts;
+    }
+
+    function buildFeeQuickFiltersHTML() {
+      const counts = getFeeCategoryCounts();
+      const items = [
+        { key: 'all', label: 'الكل', count: counts.all },
+        { key: 'unpaid_0', label: 'لم يدفعوا أبداً (0%)', count: counts.unpaid_0 },
+        { key: 'paid_25', label: 'دفعوا حتى 25%', count: counts.paid_25 },
+        { key: 'paid_50', label: 'دفعوا 26% - 50%', count: counts.paid_50 },
+        { key: 'incomplete', label: 'غير مكتمل', count: counts.incomplete },
+        { key: 'paid', label: 'مسدد بالكامل (100%)', count: counts.paid }
+      ];
+      return items.map(it => `
+        <button type="button" class="quick-filter-btn ${uiState.feeStatus === it.key ? 'active' : ''}" onclick="setFeeStatusFilter('${it.key}')">
+          <span>${it.label}</span>
+          <span class="qf-count">${it.count}</span>
+        </button>
+      `).join('');
+    }
+
+    function setFeeStatusFilter(statusKey) {
+      uiState.feeStatus = statusKey;
+      renderCurrentPage();
     }
 
     function renderFees(container) {
@@ -7187,8 +7879,14 @@
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">إدارة أقساط الطلاب</div>
-            <button class="btn btn-outline" onclick="exportFeesCSV()">تصدير Excel (CSV)</button>
+            <div class="card-title">إدارة أقساط الطلاب (${list.length})</div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button class="btn btn-whatsapp" id="bulk-fee-wa-btn" ${list.length === 0 ? 'disabled' : ''} onclick="openBulkFeeWhatsAppQueue()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                إرسال تذكير واتساب للقائمة الحالية (${list.length})
+              </button>
+              <button class="btn btn-outline" onclick="exportFeesCSV()">تصدير Excel (CSV)</button>
+            </div>
           </div>
 
           <div class="filters-bar">
@@ -7204,13 +7902,20 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">حالة القسط</label>
+              <label class="form-label">حالة القسط / نسبة السداد</label>
               <select class="form-control" onchange="uiState.feeStatus=this.value; renderCurrentPage()">
                 <option value="all" ${uiState.feeStatus==='all'?'selected':''}>الكل</option>
+                <option value="unpaid_0" ${uiState.feeStatus==='unpaid_0'?'selected':''}>لم يدفعوا أبداً (0%)</option>
+                <option value="paid_25" ${uiState.feeStatus==='paid_25'?'selected':''}>دفعوا حتى 25%</option>
+                <option value="paid_50" ${uiState.feeStatus==='paid_50'?'selected':''}>دفعوا 26% - 50%</option>
                 <option value="incomplete" ${uiState.feeStatus==='incomplete'?'selected':''}>غير مكتمل (متبقي عليه)</option>
-                <option value="paid" ${uiState.feeStatus==='paid'?'selected':''}>مسدد بالكامل</option>
+                <option value="paid" ${uiState.feeStatus==='paid'?'selected':''}>مسدد بالكامل (100%)</option>
               </select>
             </div>
+          </div>
+
+          <div class="quick-filter-bar" id="fees-quick-filters">
+            ${buildFeeQuickFiltersHTML()}
           </div>
 
           <div id="fees-table-wrap">${buildFeesTableHTML(list)}</div>
@@ -7219,8 +7924,24 @@
     }
 
     function renderFeesTableOnly() {
+      const list = getFilteredFeesStudents();
       const wrap = document.getElementById('fees-table-wrap');
-      if (wrap) wrap.innerHTML = buildFeesTableHTML(getFilteredFeesStudents());
+      if (wrap) wrap.innerHTML = buildFeesTableHTML(list);
+      const qf = document.getElementById('fees-quick-filters');
+      if (qf) qf.innerHTML = buildFeeQuickFiltersHTML();
+      const bulkBtn = document.getElementById('bulk-fee-wa-btn');
+      if (bulkBtn) {
+        bulkBtn.disabled = list.length === 0;
+        bulkBtn.lastChild.textContent = ` إرسال تذكير واتساب للقائمة الحالية (${list.length})`;
+      }
+    }
+
+    function getFeePercentBadgeClass(pct, netFee, paid) {
+      if (netFee <= 0 && paid <= 0) return 'badge-neutral';
+      if (pct >= 100) return 'badge-success';
+      if (pct === 0) return 'badge-danger';
+      if (pct <= 25) return 'badge-warning';
+      return 'badge-info';
     }
 
     function buildFeesTableHTML(list) {
@@ -7237,6 +7958,7 @@
                 <th>الصافي المطلوب</th>
                 <th>المدفوع</th>
                 <th>المتبقي</th>
+                <th>نسبة السداد</th>
                 <th>الحالة</th>
                 <th>إجراءات</th>
               </tr>
@@ -7253,6 +7975,7 @@
                 const discountInfo = s.discountAmount > 0
                   ? `<span class="badge badge-warning">-${formatMoney(s.discountAmount)}${s.discountType === 'percent' ? ` (${s.discountValue}%)` : ''}</span>${s.discountNote ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(s.discountNote)}</div>` : ''}`
                   : '—';
+                const pctBadgeClass = getFeePercentBadgeClass(s.paidPercent, s.netFee, s.paid);
 
                 return `
                   <tr class="${s.status === 'incomplete' ? 'row-warning' : ''}">
@@ -7266,10 +7989,14 @@
                     <td data-label="الصافي المطلوب"><strong>${formatMoney(s.netFee)}</strong></td>
                     <td data-label="المدفوع" style="color:var(--success);font-weight:700;">${formatMoney(s.paid)}</td>
                     <td data-label="المتبقي" style="color:${s.remaining > 0 ? 'var(--danger)' : 'var(--text-muted)'};font-weight:700;">${formatMoney(s.remaining)}</td>
+                    <td data-label="نسبة السداد">
+                      <span class="badge ${pctBadgeClass}">${s.paidPercent}%</span>
+                    </td>
                     <td data-label="الحالة">${statusBadge}</td>
                     <td data-label="إجراءات" class="cell-full">
                       <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
                         <button class="btn btn-sm btn-primary" onclick="openPaymentModal('${st.id}')">+ دفعة</button>
+                        <button class="btn btn-sm btn-whatsapp" onclick="openFeeWhatsAppModal('${st.id}')">رسالة واتساب</button>
                         <button class="btn btn-sm btn-soft-warning" onclick="openQuickSubjectsDiscountModal('${st.id}')">المواد / الحسم</button>
                         <button class="btn btn-sm btn-outline" onclick="openPaymentHistoryModal('${st.id}')">السجل</button>
                       </div>
@@ -7281,6 +8008,216 @@
           </table>
         </div>
       `;
+    }
+
+    function openFeeWhatsAppModal(studentId) {
+      const st = appData.students.find(s => s.id === studentId);
+      if (!st) return;
+
+      const defaultMsg = buildFeeReminderWhatsAppMessage(st);
+      const defaultPhone = st.phone || '';
+      const normalizedPreview = normalizeWhatsAppPhone(defaultPhone);
+      const s = getStudentFeeSummary(st);
+
+      openModal(
+        `رسالة مطالبة/تذكير بالأقساط عبر واتساب — ${st.name}`,
+        `
+          <div style="padding:0.7rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:0.84rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;">
+            <span>الصافي: <strong>${formatMoney(s.netFee)}</strong> • المدفوع: <strong style="color:var(--success);">${formatMoney(s.paid)} (${s.paidPercent}%)</strong></span>
+            <span>المتبقي: <strong style="color:var(--danger);">${formatMoney(Math.max(0, s.remaining))}</strong></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">رقم الهاتف المستلم (واتساب الطالب / ولي الأمر) *</label>
+            <input type="text" id="fee-wa-phone-inp" class="form-control" dir="ltr" placeholder="مثال: 0933112233 أو +963933112233"
+              value="${escapeHtml(defaultPhone)}" oninput="updateFeeWhatsAppPhonePreview()" />
+            <div style="font-size:0.78rem;color:var(--text-muted);">
+              الرقم الدولي النهائي: <strong id="fee-wa-phone-preview" dir="ltr">${escapeHtml(normalizedPreview ? '+' + normalizedPreview : 'غير محدد')}</strong>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">نص رسالة واتساب (قابل للتعديل قبل الإرسال)</label>
+            <textarea id="fee-wa-msg-inp" class="form-control" rows="10" style="line-height:1.6;">${escapeHtml(defaultMsg)}</textarea>
+          </div>
+        `,
+        `
+          <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          <button class="btn btn-outline" onclick="copyTextToClipboard(document.getElementById('fee-wa-msg-inp').value)">نسخ النص</button>
+          <button class="btn btn-whatsapp" onclick="confirmSendFeeWhatsApp('${st.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            فتح واتساب وإرسال الرسالة
+          </button>
+        `,
+        true
+      );
+    }
+
+    function updateFeeWhatsAppPhonePreview() {
+      const raw = document.getElementById('fee-wa-phone-inp')?.value || '';
+      const norm = normalizeWhatsAppPhone(raw);
+      const prevEl = document.getElementById('fee-wa-phone-preview');
+      if (prevEl) prevEl.textContent = norm ? '+' + norm : 'غير محدد';
+    }
+
+    function confirmSendFeeWhatsApp(studentId) {
+      const rawPhone = document.getElementById('fee-wa-phone-inp')?.value || '';
+      const msg = document.getElementById('fee-wa-msg-inp')?.value || '';
+      const normalized = normalizeWhatsAppPhone(rawPhone);
+
+      if (!normalized || normalized.length < 7) {
+        showToast('يرجى إدخال رقم هاتف واتساب صحيح قبل الإرسال', 'warning');
+        document.getElementById('fee-wa-phone-inp')?.focus();
+        return;
+      }
+      if (!msg.trim()) {
+        showToast('نص الرسالة فارغ', 'warning');
+        return;
+      }
+
+      const url = `https://wa.me/${encodeURIComponent(normalized)}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener');
+      bulkFeeQueueState.sentMap[studentId] = nowDateTimeLabel();
+      closeModal();
+      showToast('تم تجهيز رسالة التذكير وفتح واتساب');
+    }
+
+    function openBulkFeeWhatsAppQueue() {
+      const list = getFilteredFeesStudents();
+      if (list.length === 0) {
+        showToast('لا يوجد طلاب في القائمة المفلترة الحالية', 'warning');
+        return;
+      }
+      bulkFeeQueueState.studentIds = list.map(st => st.id);
+      renderBulkFeeWhatsAppQueueModal();
+    }
+
+    function renderBulkFeeWhatsAppQueueModal() {
+      let sentCount = 0;
+      let invalidPhoneCount = 0;
+      const rowsData = bulkFeeQueueState.studentIds.map((stId, idx) => {
+        const st = appData.students.find(s => s.id === stId);
+        if (!st) return null;
+        const s = getStudentFeeSummary(st);
+        const normPhone = normalizeWhatsAppPhone(st.phone);
+        const hasValidPhone = normPhone && normPhone.length >= 7;
+        const sentAt = bulkFeeQueueState.sentMap[st.id] || '';
+        if (!hasValidPhone) invalidPhoneCount++;
+        if (sentAt) sentCount++;
+        return { idx, st, s, normPhone, hasValidPhone, sentAt };
+      }).filter(Boolean);
+
+      const nextUnsent = rowsData.find(r => !r.sentAt && r.hasValidPhone);
+
+      openModal(
+        `طابور إرسال تذكير الأقساط عبر واتساب (${rowsData.length} طالب)`,
+        `
+          <div class="queue-progress-box">
+            <div>
+              <strong>تقدم الإرسال: ${sentCount} / ${rowsData.length}</strong>
+              <div style="font-size:0.8rem;color:var(--secondary);">اضغط "إرسال التالي" لإرسال رسالة تذكير مفصلة بالدفعات والمتبقي للطالب التالي عبر واتساب.</div>
+            </div>
+            <button type="button" class="btn btn-whatsapp" ${!nextUnsent ? 'disabled' : ''} onclick="sendNextInFeeWhatsAppQueue()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              ${nextUnsent ? `إرسال التالي (${escapeHtml(nextUnsent.st.name)})` : 'تم الإرسال لجميع الأرقام الصالحة'}
+            </button>
+          </div>
+
+          ${invalidPhoneCount > 0 ? `
+            <div class="queue-warn-banner">
+              تنبيه: يوجد (${invalidPhoneCount}) طالب أرقام هواتفهم غير مسجلة أو غير صالحة.
+            </div>
+          ` : ''}
+
+          <div class="table-responsive mobile-cards" style="max-height:420px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>الطالب</th>
+                  <th>رقم الهاتف</th>
+                  <th>نسبة السداد والمتبقي</th>
+                  <th>حالة الإرسال</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsData.map((r, i) => `
+                  <tr class="${r.sentAt ? 'row-sent' : (!r.hasValidPhone ? 'row-warning' : '')}">
+                    <td class="cell-index">${i + 1}</td>
+                    <td data-label="الطالب">
+                      <strong>${escapeHtml(r.st.name)}</strong>
+                      <div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(getClassName(r.st.classId))} ${r.st.sectionId ? '- ' + escapeHtml(getSectionName(r.st.classId, r.st.sectionId)) : ''}</div>
+                    </td>
+                    <td data-label="رقم الهاتف" dir="ltr" style="text-align:right;">
+                      ${r.hasValidPhone
+                        ? `<span class="badge badge-neutral">+${escapeHtml(r.normPhone)}</span>`
+                        : `<span class="badge badge-danger">${r.st.phone ? 'غير صالح: ' + escapeHtml(r.st.phone) : 'غير مسجل'}</span>`}
+                    </td>
+                    <td data-label="نسبة السداد والمتبقي">
+                      <span class="badge ${getFeePercentBadgeClass(r.s.paidPercent, r.s.netFee, r.s.paid)}">${r.s.paidPercent}%</span>
+                      <div style="font-size:0.78rem;color:var(--danger);font-weight:700;margin-top:2px;">المتبقي: ${formatMoney(Math.max(0, r.s.remaining))}</div>
+                    </td>
+                    <td data-label="حالة الإرسال">
+                      ${r.sentAt
+                        ? `<span class="badge badge-success">تم الإرسال (${escapeHtml(r.sentAt)})</span>`
+                        : `<span class="badge badge-neutral">في الانتظار</span>`}
+                    </td>
+                    <td data-label="إجراءات" class="cell-full">
+                      <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm btn-outline" onclick="previewFeeQueueMessage('${r.st.id}')">معاينة/نسخ</button>
+                        <button type="button" class="btn btn-sm btn-whatsapp" ${!r.hasValidPhone ? 'disabled title="رقم الهاتف غير صالح"' : ''} onclick="sendFeeFromQueue('${r.st.id}')">
+                          ${r.sentAt ? 'إعادة إرسال' : 'إرسال واتساب'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `,
+        `
+          <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          ${nextUnsent ? `<button type="button" class="btn btn-whatsapp" onclick="sendNextInFeeWhatsAppQueue()">إرسال التالي</button>` : ''}
+        `,
+        true
+      );
+    }
+
+    function sendFeeFromQueue(studentId) {
+      const st = appData.students.find(s => s.id === studentId);
+      if (!st) return;
+      const normPhone = normalizeWhatsAppPhone(st.phone);
+      if (!normPhone || normPhone.length < 7) {
+        showToast(`رقم الهاتف غير مسجل أو غير صالح للطالب: ${st.name}`, 'warning');
+        return;
+      }
+
+      const msg = buildFeeReminderWhatsAppMessage(st);
+      const url = `https://wa.me/${encodeURIComponent(normPhone)}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener');
+
+      bulkFeeQueueState.sentMap[st.id] = nowDateTimeLabel();
+      renderBulkFeeWhatsAppQueueModal();
+      showToast(`تم فتح واتساب للطالب ${st.name}`);
+    }
+
+    function sendNextInFeeWhatsAppQueue() {
+      for (const stId of bulkFeeQueueState.studentIds) {
+        const st = appData.students.find(s => s.id === stId);
+        if (!st) continue;
+        const normPhone = normalizeWhatsAppPhone(st.phone);
+        if (!bulkFeeQueueState.sentMap[st.id] && normPhone && normPhone.length >= 7) {
+          sendFeeFromQueue(st.id);
+          return;
+        }
+      }
+      showToast('تم إرسال الرسائل لجميع الطلاب ذوي الأرقام الصالحة في القائمة', 'success');
+    }
+
+    function previewFeeQueueMessage(studentId) {
+      openFeeWhatsAppModal(studentId);
     }
 
     function openQuickSubjectsDiscountModal(studentId) {
@@ -7358,7 +8295,7 @@
         `
           <div style="padding:0.75rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
             <span>الصافي المطلوب: <strong>${formatMoney(sum.netFee)}</strong></span>
-            <span>المدفوع: <strong style="color:var(--success);">${formatMoney(sum.paid)}</strong></span>
+            <span>المدفوع: <strong style="color:var(--success);">${formatMoney(sum.paid)} (${sum.paidPercent}%)</strong></span>
             <span>المتبقي: <strong style="color:var(--danger);">${formatMoney(sum.remaining)}</strong></span>
           </div>
           <form id="payment-form" onsubmit="savePayment(event, '${studentId}')">
@@ -7421,7 +8358,7 @@
             <span class="badge badge-neutral">مجموع الرسوم: ${formatMoney(sum.grossFee)}</span>
             <span class="badge badge-warning">الحسم: ${formatMoney(sum.discountAmount)}</span>
             <span class="badge badge-primary">الصافي المطلوب: ${formatMoney(sum.netFee)}</span>
-            <span class="badge badge-success">المدفوع: ${formatMoney(sum.paid)}</span>
+            <span class="badge badge-success">المدفوع: ${formatMoney(sum.paid)} (${sum.paidPercent}%)</span>
             <span class="badge ${sum.remaining > 0 ? 'badge-danger' : 'badge-success'}">المتبقي: ${formatMoney(sum.remaining)}</span>
           </div>
           ${pays.length === 0 ? '<div class="empty-state" style="padding:1.5rem;">لا توجد دفعات مسجلة لهذا الطالب بعد.</div>' : `
@@ -7446,6 +8383,7 @@
         `,
         `
           <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
+          <button class="btn btn-whatsapp" onclick="openFeeWhatsAppModal('${studentId}')">رسالة واتساب</button>
           <button class="btn btn-primary" onclick="openPaymentModal('${studentId}')">+ دفعة جديدة</button>
         `,
         true
@@ -7466,13 +8404,13 @@
 
     function exportFeesCSV() {
       const list = getFilteredFeesStudents();
-      const headers = ['الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'المواد المسجلة', 'مجموع الرسوم', 'قيمة الحسم', 'تفاصيل الحسم', 'الصافي المطلوب', 'المدفوع', 'المتبقي', 'الحالة'];
+      const headers = ['الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'المواد المسجلة', 'مجموع الرسوم', 'قيمة الحسم', 'تفاصيل الحسم', 'الصافي المطلوب', 'المدفوع', 'المتبقي', 'نسبة السداد', 'الحالة'];
       const rows = list.map(st => {
         const s = getStudentFeeSummary(st);
         const label = s.status === 'paid' ? 'مسدد بالكامل' : (s.status === 'incomplete' ? 'غير مكتمل' : 'غير محدد');
         const subsText = s.enrolledSubjects.map(sub => sub.name).join('، ');
         const discDetail = s.discountAmount > 0 ? `${s.discountType === 'percent' ? s.discountValue + '%' : 'ثابت'}${s.discountNote ? ' - ' + s.discountNote : ''}` : '';
-        return [st.code || '', st.name, getClassName(st.classId), getSectionName(st.classId, st.sectionId), subsText, s.grossFee, s.discountAmount, discDetail, s.netFee, s.paid, s.remaining, label];
+        return [st.code || '', st.name, getClassName(st.classId), getSectionName(st.classId, st.sectionId), subsText, s.grossFee, s.discountAmount, discDetail, s.netFee, s.paid, s.remaining, s.paidPercent + '%', label];
       });
       downloadCSV(`fees_${todayISO()}.csv`, headers, rows);
     }
@@ -8092,13 +9030,13 @@
 
         currentReportExport = {
           filename: `financial_report_${todayISO()}.csv`,
-          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'الشعبة', 'المواد المسجلة', 'إجمالي الرسوم', 'قيمة الحسم', 'ملاحظة الحسم', 'الصافي المطلوب', 'المدفوع', 'المتبقي', 'الحالة'],
+          headers: ['م', 'الرقم', 'اسم الطالب', 'الصف', 'الشعبة', 'المواد المسجلة', 'إجمالي الرسوم', 'قيمة الحسم', 'ملاحظة الحسم', 'الصافي المطلوب', 'المدفوع', 'المتبقي', 'نسبة السداد', 'الحالة'],
           rows: feeList.map((st, i) => {
             const s = getStudentFeeSummary(st);
             const label = s.status === 'paid' ? 'مسدد بالكامل' : (s.status === 'incomplete' ? 'غير مكتمل' : 'غير محدد');
             const subsText = s.enrolledSubjects.map(sub => `${sub.name} (${sub.fee})`).join('، ');
             const discNoteText = s.discountAmount > 0 ? `${s.discountType === 'percent' ? s.discountValue + '%' : 'ثابت'}${s.discountNote ? ' - ' + s.discountNote : ''}` : '';
-            return [i + 1, st.code || '', st.name, getClassName(st.classId), getSectionName(st.classId, st.sectionId), subsText, s.grossFee, s.discountAmount, discNoteText, s.netFee, s.paid, s.remaining, label];
+            return [i + 1, st.code || '', st.name, getClassName(st.classId), getSectionName(st.classId, st.sectionId), subsText, s.grossFee, s.discountAmount, discNoteText, s.netFee, s.paid, s.remaining, s.paidPercent + '%', label];
           })
         };
 
@@ -8115,7 +9053,7 @@
             <table class="report-table">
               <thead>
                 <tr>
-                  <th>م</th><th>الطالب</th><th>الصف</th><th>المواد المسجلة</th><th>إجمالي الرسوم</th><th>الحسم</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th>
+                  <th>م</th><th>الطالب</th><th>الصف</th><th>المواد المسجلة</th><th>إجمالي الرسوم</th><th>الحسم</th><th>الصافي</th><th>المدفوع</th><th>المتبقي</th><th>النسبة</th><th>الحالة</th>
                 </tr>
               </thead>
               <tbody>
@@ -8135,6 +9073,7 @@
                       <td><strong>${formatMoney(s.netFee)}</strong></td>
                       <td>${formatMoney(s.paid)}</td>
                       <td style="font-weight:700;">${formatMoney(s.remaining)}</td>
+                      <td style="text-align:center;">${s.paidPercent}%</td>
                       <td>${label}</td>
                     </tr>
                   `;
@@ -8674,16 +9613,9 @@
     }
 
     function exportBackupJSON() {
-      const payload = { exportedAt: new Date().toISOString(), version: '4.2-firebase', data: appData };
+      const payload = { exportedAt: new Date().toISOString(), version: '4.3-firebase', data: appData };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `school_backup_${todayISO()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveBlobAsFile(blob, `school_backup_${todayISO()}.json`);
       showToast('تم تحميل ملف النسخة الاحتياطية (JSON)');
     }
 
@@ -8921,17 +9853,32 @@
       saveEvaluationForm,
       onEvalFormScopeChange,
       sendCurrentFormToWhatsApp,
+      downloadCurrentFormAsPDF,
       exportCurrentFormAsImage,
       copyCurrentFormWhatsAppText,
       openWhatsAppForEvaluation,
       copyEvaluationText,
       printSingleEvaluation,
+      downloadSingleEvaluationPDF,
       exportSingleEvaluationAsImage,
       startEditEvaluation,
       deleteEvaluation,
       updateWhatsAppPhonePreview,
       confirmSendWhatsApp,
+      bulkGenerateAndSaveEvaluations,
+      bulkExportEvaluationsPDF,
+      openBulkEvalWhatsAppQueue,
+      sendEvalFromQueue,
+      sendNextInEvalWhatsAppQueue,
       copyTextToClipboard,
+      setFeeStatusFilter,
+      openFeeWhatsAppModal,
+      updateFeeWhatsAppPhonePreview,
+      confirmSendFeeWhatsApp,
+      openBulkFeeWhatsAppQueue,
+      sendFeeFromQueue,
+      sendNextInFeeWhatsAppQueue,
+      previewFeeQueueMessage,
       exportFeesCSV,
       renderFeesTableOnly,
       openPaymentModal,
