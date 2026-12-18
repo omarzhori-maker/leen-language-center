@@ -66,7 +66,6 @@
       touch-action: manipulation;
     }
 
-    /* Auth Loading Splash */
     #auth-loading {
       min-height: 100vh;
       display: flex;
@@ -93,7 +92,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Login Screen */
     #login-screen {
       min-height: 100vh;
       display: none;
@@ -203,13 +201,11 @@
       background: var(--bg);
     }
 
-    /* Layout */
     #app {
       display: none;
       min-height: 100vh;
     }
 
-    /* Sidebar */
     .sidebar {
       width: 265px;
       max-width: 85vw;
@@ -340,7 +336,6 @@
       vertical-align: middle;
     }
 
-    /* Main Content */
     .main-wrapper {
       flex: 1;
       margin-right: 265px;
@@ -427,7 +422,6 @@
       gap: 0.5rem;
     }
 
-    /* Cards & Grids */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -556,7 +550,6 @@
       gap: 1.25rem;
     }
 
-    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -629,7 +622,6 @@
       cursor: not-allowed;
     }
 
-    /* Bulk Toolbar & Quick Filter Chips */
     .bulk-actions-bar {
       display: flex;
       align-items: center;
@@ -743,7 +735,6 @@
       align-items: center;
     }
 
-    /* Forms & Filters */
     .filters-bar {
       display: flex;
       align-items: flex-end;
@@ -809,7 +800,6 @@
     .status-select.st-in_progress { background: var(--warning-light); color: var(--warning); border-color: #fde68a; }
     .status-select.st-completed { background: var(--success-light); color: var(--success); border-color: #bbf7d0; }
 
-    /* Attendance Toggle Switch */
     .att-switch-wrap {
       display: inline-flex;
       align-items: center;
@@ -872,7 +862,6 @@
       color: var(--danger);
     }
 
-    /* Footer Save Bar (End of Content) */
     .sticky-save-bar {
       position: static;
       margin-top: 1.15rem;
@@ -921,7 +910,6 @@
       font-weight: 600;
     }
 
-    /* Subject Checkboxes & Live Fee Summary */
     .subjects-check-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
@@ -996,7 +984,6 @@
       color: var(--primary);
     }
 
-    /* Evaluation Subject Cards */
     .eval-subjects-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1048,7 +1035,6 @@
       gap: 0.5rem;
     }
 
-    /* Role Permissions Box */
     .roles-info-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -1064,7 +1050,6 @@
       font-size: 0.82rem;
     }
 
-    /* Tables */
     .table-responsive {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -1122,7 +1107,6 @@
       background: #dcfce7;
     }
 
-    /* Badges */
     .badge {
       display: inline-flex;
       align-items: center;
@@ -1148,7 +1132,6 @@
     .badge-info { background: var(--info-light); color: var(--info); }
     .badge-neutral { background: #e2e8f0; color: #334155; }
 
-    /* Grade inputs */
     .grade-input {
       width: 78px;
       padding: 0.4rem 0.45rem;
@@ -1167,7 +1150,6 @@
       background: var(--danger-light);
     }
 
-    /* Classes & Sections cards */
     .class-box {
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -1207,14 +1189,12 @@
       font-size: 1rem;
     }
 
-    /* Empty state */
     .empty-state {
       text-align: center;
       padding: 2.5rem 1rem;
       color: var(--text-muted);
     }
 
-    /* Modal */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -1300,7 +1280,6 @@
       background: #fff;
     }
 
-    /* Toast */
     #toast-container {
       position: fixed;
       bottom: 1.25rem;
@@ -1336,7 +1315,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Report Preview & A4 Print Template */
     .report-sheet {
       background: #fff;
       border: 1px solid var(--border);
@@ -1450,7 +1428,6 @@
       display: none;
     }
 
-    /* Mobile backdrop */
     .sidebar-backdrop {
       display: none;
       position: fixed;
@@ -1459,14 +1436,10 @@
       z-index: 35;
     }
 
-    /* Mobile Bottom Navigation */
     .mobile-bottom-nav {
       display: none;
     }
 
-    /* =====================================================================
-       Responsive Styles (Tablet & Mobile)
-       ===================================================================== */
     @media (max-width: 960px) {
       .sidebar {
         transform: translateX(100%);
@@ -1763,7 +1736,6 @@
       }
     }
 
-    /* Stacked Mobile Cards for Data Tables */
     @media (max-width: 640px) {
       .table-responsive.mobile-cards {
         border: none;
@@ -1881,7 +1853,6 @@
       }
     }
 
-    /* Print Rules */
     @media print {
       body {
         background: #fff !important;
@@ -1916,13 +1887,11 @@
   </style>
 </head>
 <body>
-  <!-- Initial Auth Check Splash -->
   <div id="auth-loading">
     <div class="spinner"></div>
     <div style="font-size:1rem;font-weight:700;">جارٍ فتح التطبيق...</div>
   </div>
 
-  <!-- Login Screen -->
   <div id="login-screen">
     <div class="login-card">
       <div class="login-brand">
@@ -1972,7 +1941,6 @@
     </div>
   </div>
 
-  <!-- Main Application -->
   <div id="app">
     <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
 
@@ -2125,7 +2093,6 @@
       <main class="content" id="main-content"></main>
     </div>
 
-    <!-- Mobile Bottom Navigation -->
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
       <button class="mobile-nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
@@ -2154,7 +2121,6 @@
     </nav>
   </div>
 
-  <!-- Modal -->
   <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
     <div class="modal" id="modal-box">
       <div class="modal-header">
@@ -2166,10 +2132,7 @@
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toast-container"></div>
-
-  <!-- Print Area (Hidden on screen, visible on print) -->
   <div id="print-container"></div>
 
   <script type="module">
@@ -2203,9 +2166,6 @@
       deleteField
     } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
-    // =========================================================================
-    // 0. Firebase Initialization & Offline Persistence
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyBOuz3j6kWVOPCU2tKjUaJBAV0EUe1MVq8",
       authDomain: "leen-language-center.firebaseapp.com",
@@ -2233,9 +2193,6 @@
     const PROFILE_CACHE_KEY = 'leen_cached_user_profile_v1';
     const LAST_USERNAME_KEY = 'leen_last_username_v1';
 
-    // =========================================================================
-    // 1. Role Permissions & Auth Helpers
-    // =========================================================================
     const ROLE_DEFINITIONS = {
       admin: {
         label: 'مدير نظام',
@@ -2338,9 +2295,6 @@
       try { localStorage.removeItem(PROFILE_CACHE_KEY); } catch (e) {}
     }
 
-    // =========================================================================
-    // 2. State, Normalization & Firestore Real-Time Sync
-    // =========================================================================
     function createDefaultExams(maxScore = 25) {
       const m = Math.max(1, Number(maxScore) || 25);
       return [
@@ -2563,6 +2517,7 @@
     let historyInitialized = false;
     let lastBackAttemptAt = 0;
     let isExitingApp = false;
+    let isSendingEvalQueue = false;
 
     const attDraftState = {
       key: '',
@@ -2575,13 +2530,13 @@
     };
 
     const bulkEvalQueueState = {
-      items: [], // { studentId, evalId }
+      items: [],
       scopeSubjectId: 'all'
     };
 
     const bulkFeeQueueState = {
       studentIds: [],
-      sentMap: {} // { [studentId]: timestamp }
+      sentMap: {}
     };
 
     const uiState = {
@@ -2680,7 +2635,6 @@
       if (!currentUser) return;
       updateHeaderBrand();
 
-      // حماية تعديلات الحضور والدرجات غير المحفوظة من الضياع عند وصول تحديث خلفي
       if (currentPage === 'attendance' && sourceCol === 'attendance' && attDraftState.dirty) {
         return;
       }
@@ -2863,9 +2817,6 @@
       ]);
     }
 
-    // =========================================================================
-    // 3. Fast Firebase Auth State Listener, Login, Setup & History API
-    // =========================================================================
     onAuthStateChanged(auth, async (fbUser) => {
       if (isBootstrappingAuth) return;
 
@@ -3261,6 +3212,7 @@
       historyInitialized = false;
       lastBackAttemptAt = 0;
       isExitingApp = false;
+      isSendingEvalQueue = false;
       closeModal();
       toggleSidebar(false);
       await signOut(auth).catch(() => {});
@@ -3419,9 +3371,6 @@
       }
     }
 
-    // =========================================================================
-    // 4. Utilities, Calculation Helpers, PDF & Image Export Engine
-    // =========================================================================
     function uid(prefix = 'id') {
       return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
@@ -3551,7 +3500,6 @@
         pdf.addPage();
         const yPos = margin - usableHeight * pageIndex;
         pdf.addImage(imgData, 'JPEG', margin, yPos, usableWidth, imgHeight);
-        // تغطية هوامش الأعلى والأسفل لضمان نظافة التقطيع بين الصفحات
         pdf.setFillColor(255, 255, 255);
         pdf.rect(0, 0, pageWidth, margin, 'F');
         pdf.rect(0, pageHeight - margin, pageWidth, margin, 'F');
@@ -3855,9 +3803,6 @@
       return stats;
     }
 
-    // =========================================================================
-    // 4.5 Student Grades Analysis & Evaluation Helpers
-    // =========================================================================
     function getRatingFromPercentage(pct) {
       if (pct === null || pct === undefined || isNaN(pct)) {
         return { label: 'غير محدد', badgeClass: 'badge-neutral', color: '#64748b' };
@@ -4231,9 +4176,6 @@
       return html;
     }
 
-    // =========================================================================
-    // 5. Navigation & Header
-    // =========================================================================
     const PAGE_TITLES = {
       dashboard: 'لوحة التحكم',
       classes: 'إدارة الصفوف والشُعب',
@@ -4306,9 +4248,6 @@
       }
     }
 
-    // =========================================================================
-    // 6. Dashboard Page
-    // =========================================================================
     function buildDashboardStatCard({ label, value, sub = '', color = '#2563eb', iconSvg = '', targetPage = '', valueSmall = false }) {
       const arrowSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><line x1="17" y1="17" x2="7" y2="7"/><polyline points="7 17 7 7 17 7"/></svg>`;
       const clickAttr = targetPage ? `onclick="navigate('${targetPage}')"` : '';
@@ -4623,9 +4562,6 @@
       `;
     }
 
-    // =========================================================================
-    // 7. Classes & Sections Page
-    // =========================================================================
     function renderClasses(container) {
       const canSubjects = hasPageAccess('subjects');
       container.innerHTML = `
@@ -4842,9 +4778,6 @@
       }
     }
 
-    // =========================================================================
-    // 8. Subjects Page
-    // =========================================================================
     function renderSubjects(container) {
       const filteredSubjects = uiState.subjectClassId
         ? appData.subjects.filter(s => s.classId === uiState.subjectClassId)
@@ -5119,9 +5052,6 @@
       downloadCSV(`subjects_${todayISO()}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 9. Study Plan Page
-    // =========================================================================
     function getFilteredStudyPlans(classId = uiState.planClassId, subjectId = uiState.planSubjectId, status = uiState.planStatus, search = uiState.planSearch) {
       const q = (search || '').trim().toLowerCase();
       return appData.studyPlans
@@ -5486,9 +5416,6 @@
       setTimeout(() => printCurrentReport(), 100);
     }
 
-    // =========================================================================
-    // 10. Students Page
-    // =========================================================================
     function getFilteredStudents(search, classId, sectionId) {
       const q = (search || '').trim().toLowerCase();
       return appData.students.filter(st => {
@@ -5902,9 +5829,6 @@
       downloadCSV(`students_${todayISO()}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 11. Attendance Page (Toggle ON=حاضر / OFF=غائب + Batch Save + PDF & Image)
-    // =========================================================================
     function getAttDraftKey() {
       return `${uiState.attDate}__${uiState.attClassId}__${uiState.attSectionId}__${uiState.attSubjectId}`;
     }
@@ -6304,9 +6228,6 @@
       downloadCSV(`attendance${fileSub}_${uiState.attDate}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 12. Grades & Independent Per-Subject Exams (With Explicit Save Button)
-    // =========================================================================
     function onGradeFilterChange(type, value) {
       if (hasUnsavedGrades() && !confirm('لديك علامات غير محفوظة. هل تريد الانتقال بدون حفظ؟')) {
         renderCurrentPage();
@@ -6657,9 +6578,6 @@
       downloadCSV(`grades_${getClassName(subject.classId)}_${subject.name}_${todayISO()}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 13. Student Evaluations, Auto-Analysis, Bulk PDF/ZIP & WhatsApp Queue
-    // =========================================================================
     function openStudentEvaluation(studentId, subjectId = 'all') {
       const st = appData.students.find(s => s.id === studentId);
       if (!st) return;
@@ -6743,10 +6661,16 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">اختيار الطالب ونطاق التقييم</div>
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-              ${student && studentEvals.length > 0 ? `<button class="btn btn-sm btn-outline" onclick="exportEvaluationsCSV('${student.id}')">تصدير تقييمات الطالب (CSV)</button>` : ''}
-              ${appData.evaluations.length > 0 ? `<button class="btn btn-sm btn-outline" onclick="exportEvaluationsCSV('all')">تصدير جميع التقييمات (CSV)</button>` : ''}
-            </div>
+            ${appData.evaluations.length > 0 ? `
+              <select
+                aria-label="تصدير التقييمات"
+                style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.35rem 0.65rem;font-size:0.82rem;font-weight:600;color:var(--text);cursor:pointer;min-height:36px;"
+                onchange="if(this.value){ exportEvaluationsCSV(this.value); this.value=''; }">
+                <option value="">تصدير التقييمات (CSV) ▾</option>
+                ${student && studentEvals.length > 0 ? `<option value="${student.id}">تقييمات الطالب الحالي (${escapeHtml(student.name)})</option>` : ''}
+                <option value="all">جميع التقييمات (${appData.evaluations.length})</option>
+              </select>
+            ` : ''}
           </div>
 
           <div class="filters-bar">
@@ -7406,15 +7330,12 @@
       exportHtmlSheetAsImage(buildEvaluationSheetHTML(ev, st), `تقييم_${st.name}_${ev.date}.png`, shareOnMobile);
     }
 
-    // -------------------------------------------------------------------------
-    // Bulk Evaluation Operations: Auto-Generate, Bulk PDF/ZIP, WhatsApp Queue
-    // -------------------------------------------------------------------------
     async function ensureAndSaveEvaluationsForTargets(targetStudents, scopeSubjectId, overwriteToday = true) {
       const today = todayISO();
       const scopeSubObj = scopeSubjectId !== 'all' ? getSubjectById(scopeSubjectId) : null;
       const subjectNameSnapshot = scopeSubObj ? scopeSubObj.name : '';
       const ops = [];
-      const resultPairs = []; // { student, evalObj }
+      const resultPairs = [];
 
       targetStudents.forEach(st => {
         const studentEvals = getStudentEvaluationsSorted(st.id);
@@ -7627,6 +7548,14 @@
       }
     }
 
+    async function generateEvaluationImageBlob(ev, st) {
+      const sheetHtml = buildEvaluationSheetHTML(ev, st);
+      const canvas = await renderHtmlSheetToCanvas(sheetHtml);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+      if (!blob) throw new Error('فشل توليد صورة التقييم');
+      return blob;
+    }
+
     function renderBulkEvalWhatsAppQueueModal() {
       const items = bulkEvalQueueState.items;
       let sentCount = 0;
@@ -7652,9 +7581,9 @@
           <div class="queue-progress-box">
             <div>
               <strong>تقدم الإرسال: <span id="eval-q-sent-count">${sentCount}</span> / ${rowsData.length}</strong>
-              <div style="font-size:0.8rem;color:var(--secondary);">اضغط "إرسال التالي" لإرسال التقييم للطالب التالي مباشرة عبر واتساب، أو أرسل لأي طالب من الجدول.</div>
+              <div style="font-size:0.8rem;color:var(--secondary);">اضغط "إرسال التالي" لتوليد صورة التقييم (PNG) وإرسالها للطالب التالي عبر واتساب (مشاركة مباشرة على الهاتف، أو نسخ تلقائي للحافظة وفتح المحادثة على الحاسوب).</div>
             </div>
-            <button type="button" class="btn btn-whatsapp" ${!nextUnsent ? 'disabled' : ''} onclick="sendNextInEvalWhatsAppQueue()">
+            <button type="button" id="eval-q-next-btn" class="btn btn-whatsapp" ${!nextUnsent ? 'disabled' : ''} onclick="sendNextInEvalWhatsAppQueue()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
               ${nextUnsent ? `إرسال التالي (${escapeHtml(nextUnsent.st.name)})` : 'تم إرسال جميع الأرقام الصالحة'}
             </button>
@@ -7662,7 +7591,7 @@
 
           ${invalidPhoneCount > 0 ? `
             <div class="queue-warn-banner">
-              تنبيه: يوجد (${invalidPhoneCount}) طالب أرقام هواتفهم غير مسجلة أو غير صالحة. يمكنك إرسال رابط واتساب للبقية أو تعديل الرقم لاحقاً من سجل الطلاب.
+              تنبيه: يوجد (${invalidPhoneCount}) طالب أرقام هواتفهم غير مسجلة أو غير صالحة. يمكنك إرسال الصور للبقية أو تعديل الرقم لاحقاً من سجل الطلاب.
             </div>
           ` : ''}
 
@@ -7702,9 +7631,10 @@
                     </td>
                     <td data-label="إجراءات" class="cell-full">
                       <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
-                        <button type="button" class="btn btn-sm btn-soft-primary" onclick="downloadSingleEvaluationPDF('${r.ev.id}')">تنزيل PDF</button>
-                        <button type="button" class="btn btn-sm btn-whatsapp" ${!r.hasValidPhone ? 'disabled title="رقم الهاتف غير صالح"' : ''} onclick="sendEvalFromQueue('${r.st.id}', '${r.ev.id}')">
-                          ${r.ev.whatsappSentAt ? 'إعادة إرسال' : 'إرسال واتساب'}
+                        <button type="button" class="btn btn-sm btn-soft-primary" onclick="exportSingleEvaluationAsImage('${r.ev.id}', false)">صورة (PNG)</button>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="downloadSingleEvaluationPDF('${r.ev.id}')">PDF</button>
+                        <button type="button" class="btn btn-sm btn-whatsapp" data-q-send="${r.ev.id}" ${!r.hasValidPhone ? 'disabled title="رقم الهاتف غير صالح"' : ''} onclick="sendEvalFromQueue('${r.st.id}', '${r.ev.id}')">
+                          ${r.ev.whatsappSentAt ? 'إعادة إرسال صورة' : 'إرسال صورة واتساب'}
                         </button>
                       </div>
                     </td>
@@ -7717,13 +7647,14 @@
         `
           <button class="btn btn-outline" onclick="closeModal()">إغلاق</button>
           <button type="button" class="btn btn-soft-primary" onclick="bulkExportEvaluationsPDF()">تنزيل الكل PDF (ZIP)</button>
-          ${nextUnsent ? `<button type="button" class="btn btn-whatsapp" onclick="sendNextInEvalWhatsAppQueue()">إرسال التالي</button>` : ''}
+          ${nextUnsent ? `<button type="button" id="eval-q-footer-next-btn" class="btn btn-whatsapp" onclick="sendNextInEvalWhatsAppQueue()">إرسال التالي</button>` : ''}
         `,
         true
       );
     }
 
     async function sendEvalFromQueue(studentId, evalId) {
+      if (isSendingEvalQueue) return;
       const st = appData.students.find(s => s.id === studentId);
       const ev = appData.evaluations.find(e => e.id === evalId);
       if (!st || !ev) return;
@@ -7734,30 +7665,112 @@
         return;
       }
 
-      const msg = buildEvaluationWhatsAppMessage({ student: st, ...ev });
-      const url = `https://wa.me/${encodeURIComponent(normPhone)}?text=${encodeURIComponent(msg)}`;
-      window.open(url, '_blank', 'noopener');
+      isSendingEvalQueue = true;
+      let didRerender = false;
+      const nextBtn = document.getElementById('eval-q-next-btn');
+      const footerNextBtn = document.getElementById('eval-q-footer-next-btn');
+      const rowSendBtn = document.querySelector(`[data-q-send="${evalId}"]`);
+      if (nextBtn) nextBtn.disabled = true;
+      if (footerNextBtn) footerNextBtn.disabled = true;
+      if (rowSendBtn) {
+        rowSendBtn.disabled = true;
+        rowSendBtn.textContent = 'جارٍ التجهيز...';
+      }
 
-      const sentAt = nowDateTimeLabel();
-      ev.whatsappSentAt = sentAt;
-      renderBulkEvalWhatsAppQueueModal();
+      showToast(`جارٍ تجهيز صورة التقييم للطالب ${st.name}...`, 'warning');
 
-      updateDoc(doc(db, 'evaluations', evalId), { whatsappSentAt: sentAt }).catch(() => {});
-      showToast(`تم فتح واتساب للطالب ${st.name}`);
+      try {
+        const blob = await generateEvaluationImageBlob(ev, st);
+        const safeFileName = sanitizeFilename(`تقييم_${st.name}_${ev.date || todayISO()}.png`);
+        const file = new File([blob], safeFileName, { type: 'image/png' });
+
+        const canNativeShare = typeof navigator.share === 'function' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({ files: [file] });
+
+        let sentSuccessfully = false;
+
+        if (canNativeShare) {
+          try {
+            await navigator.share({
+              title: `تقييم الطالب ${st.name}`,
+              files: [file]
+            });
+            sentSuccessfully = true;
+            showToast(`تمت مشاركة صورة تقييم الطالب ${st.name} بنجاح`, 'success');
+          } catch (shareErr) {
+            if (shareErr?.name === 'AbortError') {
+              showToast('تم إلغاء مشاركة الصورة', 'warning');
+              return;
+            }
+          }
+        }
+
+        if (!sentSuccessfully) {
+          let copiedToClipboard = false;
+          if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof window.ClipboardItem === 'function') {
+            try {
+              await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+              copiedToClipboard = true;
+            } catch (clipErr) {
+              copiedToClipboard = false;
+            }
+          }
+
+          if (!copiedToClipboard) {
+            saveBlobAsFile(blob, safeFileName);
+          }
+
+          const url = `https://wa.me/${encodeURIComponent(normPhone)}`;
+          window.open(url, '_blank', 'noopener');
+          sentSuccessfully = true;
+
+          if (copiedToClipboard) {
+            showToast(`تم نسخ صورة التقييم للطالب ${st.name} — اضغط Ctrl+V في محادثة واتساب لإرسالها`, 'success');
+          } else {
+            showToast(`تم تنزيل صورة التقييم للطالب ${st.name} وفتح محادثة واتساب — أرفق الصورة وأرسلها`, 'success');
+          }
+        }
+
+        if (sentSuccessfully) {
+          const sentAt = nowDateTimeLabel();
+          ev.whatsappSentAt = sentAt;
+          updateDoc(doc(db, 'evaluations', evalId), { whatsappSentAt: sentAt }).catch(() => {});
+          renderBulkEvalWhatsAppQueueModal();
+          didRerender = true;
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر تجهيز أو إرسال صورة التقييم: ' + (err?.message || ''), 'error');
+      } finally {
+        isSendingEvalQueue = false;
+        if (!didRerender) {
+          const nBtn = document.getElementById('eval-q-next-btn');
+          const fnBtn = document.getElementById('eval-q-footer-next-btn');
+          const rBtn = document.querySelector(`[data-q-send="${evalId}"]`);
+          if (nBtn) nBtn.disabled = false;
+          if (fnBtn) fnBtn.disabled = false;
+          if (rBtn) {
+            rBtn.disabled = false;
+            rBtn.textContent = ev.whatsappSentAt ? 'إعادة إرسال صورة' : 'إرسال صورة واتساب';
+          }
+        }
+      }
     }
 
-    function sendNextInEvalWhatsAppQueue() {
+    async function sendNextInEvalWhatsAppQueue() {
+      if (isSendingEvalQueue) return;
       for (const item of bulkEvalQueueState.items) {
         const st = appData.students.find(s => s.id === item.studentId);
         const ev = appData.evaluations.find(e => e.id === item.evalId);
         if (!st || !ev) continue;
         const normPhone = normalizeWhatsAppPhone(st.phone);
         if (!ev.whatsappSentAt && normPhone && normPhone.length >= 7) {
-          sendEvalFromQueue(st.id, ev.id);
+          await sendEvalFromQueue(st.id, ev.id);
           return;
         }
       }
-      showToast('تم إرسال الرسائل لجميع الطلاب ذوي الأرقام الصالحة في القائمة', 'success');
+      showToast('تم إرسال الصور لجميع الطلاب ذوي الأرقام الصالحة في القائمة', 'success');
     }
 
     function exportEvaluationsCSV(studentIdFilter = 'all') {
@@ -7792,9 +7805,6 @@
       downloadCSV(`evaluations_${todayISO()}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 14. Student Fees & Installments Page (Percentage Filters + WhatsApp Reminders)
-    // =========================================================================
     function matchesFeeStatusFilter(sum, statusKey) {
       switch (statusKey) {
         case 'unpaid_0': return sum.netFee > 0 && sum.paid === 0;
@@ -8119,7 +8129,7 @@
             </div>
             <button type="button" class="btn btn-whatsapp" ${!nextUnsent ? 'disabled' : ''} onclick="sendNextInFeeWhatsAppQueue()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-              ${nextUnsent ? `إرسال التالي (${escapeHtml(nextUnsent.st.name)})` : 'تم الإرسال لجميع الأرقام الصالحة'}
+              ${nextUnsent ? `إرسال التالي (${escapeHtml(nextUnsent.st.name)})` : 'تم إرسال جميع الأرقام الصالحة'}
             </button>
           </div>
 
@@ -8415,9 +8425,6 @@
       downloadCSV(`fees_${todayISO()}.csv`, headers, rows);
     }
 
-    // =========================================================================
-    // 15. Reports Page (PDF, Image PNG & CSV)
-    // =========================================================================
     function renderReportsPage(container) {
       const allowedReportTypes = getAllowedReportTypes();
       if (!allowedReportTypes.includes(uiState.reportType)) {
@@ -9137,9 +9144,6 @@
       downloadCSV(currentReportExport.filename, currentReportExport.headers, currentReportExport.rows);
     }
 
-    // =========================================================================
-    // 16. Users Management Page
-    // =========================================================================
     function getFilteredUsers() {
       const q = (uiState.userSearch || '').trim().toLowerCase();
       return appData.users.filter(u => {
@@ -9530,9 +9534,6 @@
       }
     }
 
-    // =========================================================================
-    // 17. Settings, Backup/Restore, Sample Data & Reset
-    // =========================================================================
     function renderSettings(container) {
       container.innerHTML = `
         <div class="grid-2">
@@ -9788,9 +9789,6 @@
       }
     }
 
-    // =========================================================================
-    // 18. Expose Handlers to Window
-    // =========================================================================
     Object.assign(window, {
       uiState,
       attDraftState,
