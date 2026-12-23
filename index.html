@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#075244" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -14,30 +14,35 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-light: #eff6ff;
+      --primary: #0d7a65;
+      --primary-hover: #0a6352;
+      --primary-light: #e6f7f3;
+      --topbar-bg: #075244;
+      --topbar-pill: rgba(255, 255, 255, 0.12);
+      --topbar-pill-hover: rgba(255, 255, 255, 0.2);
+      --accent-gold: #fbbf24;
       --secondary: #475569;
-      --success: #16a34a;
-      --success-light: #dcfce7;
+      --success: #10b981;
+      --success-light: #d1fae5;
       --warning: #d97706;
       --warning-light: #fef3c7;
-      --danger: #dc2626;
-      --danger-light: #fee2e2;
+      --danger: #e11d48;
+      --danger-hover: #be123c;
+      --danger-light: #ffe4e6;
       --info: #0284c7;
       --info-light: #e0f2fe;
       --whatsapp: #16a34a;
       --whatsapp-hover: #15803d;
-      --bg: #f1f5f9;
+      --bg: #f3f6f9;
       --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
       --text-muted: #64748b;
-      --sidebar-bg: #0f172a;
-      --sidebar-text: #cbd5e1;
-      --radius: 10px;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --sidebar-bg: #ffffff;
+      --sidebar-text: #334155;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
     }
 
     * {
@@ -73,7 +78,7 @@
       align-items: center;
       justify-content: center;
       gap: 1rem;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      background: linear-gradient(135deg, #04392e 0%, #075244 55%, #0d7a65 100%);
       color: #fff;
       text-align: center;
       padding: 1.5rem;
@@ -83,7 +88,7 @@
       width: 42px;
       height: 42px;
       border: 4px solid rgba(255, 255, 255, 0.22);
-      border-top-color: #60a5fa;
+      border-top-color: #fbbf24;
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
@@ -98,17 +103,17 @@
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      background: linear-gradient(135deg, #04392e 0%, #075244 55%, #0d7a65 100%);
     }
 
     .login-card {
       width: 100%;
       max-width: 440px;
       background: var(--surface);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 2rem 1.75rem;
-      box-shadow: 0 25px 50px rgba(15, 23, 42, 0.4);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 25px 50px rgba(4, 57, 46, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       animation: popIn 0.2s ease-out;
     }
 
@@ -122,14 +127,14 @@
     }
 
     .login-logo {
-      width: 56px;
-      height: 56px;
+      width: 58px;
+      height: 58px;
       border-radius: 14px;
-      background: var(--primary);
-      color: #fff;
+      background: var(--topbar-bg);
+      color: var(--accent-gold);
       display: grid;
       place-items: center;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 6px 16px rgba(7, 82, 68, 0.3);
       margin-bottom: 0.25rem;
     }
 
@@ -150,7 +155,7 @@
       border-radius: 8px;
       background: var(--danger-light);
       color: var(--danger);
-      border: 1px solid #fecaca;
+      border: 1px solid #fecdd3;
       font-size: 0.86rem;
       font-weight: 600;
       margin-bottom: 1rem;
@@ -163,10 +168,10 @@
     .login-hint {
       margin-top: 1.1rem;
       padding: 0.75rem 0.9rem;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--primary-light);
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
       font-size: 0.82rem;
       line-height: 1.55;
       text-align: center;
@@ -201,65 +206,257 @@
       background: var(--bg);
     }
 
+    /* App Shell Layout matching Screenshot */
     #app {
       display: none;
+      flex-direction: column;
       min-height: 100vh;
     }
 
+    .topbar {
+      background: var(--topbar-bg);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.65rem 1.35rem;
+      padding-top: calc(0.65rem + env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      min-height: 66px;
+      box-shadow: 0 2px 10px rgba(4, 57, 46, 0.22);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .topbar-brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #f97316;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+
+    .topbar-brand-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+    }
+
+    .topbar-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .topbar-school-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-user-line {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: #d1fae5;
+      flex-wrap: wrap;
+    }
+
+    .topbar-role-gold {
+      color: var(--accent-gold);
+      font-weight: 700;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: var(--topbar-pill);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 0.45rem;
+      cursor: pointer;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .menu-toggle:hover {
+      background: var(--topbar-pill-hover);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .topbar-pill-btn {
+      background: var(--topbar-pill);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 0.38rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .topbar-pill-btn:hover {
+      background: var(--topbar-pill-hover);
+    }
+
+    .topbar-pill-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .topbar-date-pill {
+      background: rgba(0, 0, 0, 0.18);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0.32rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .topbar-logout-btn {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.3);
+      transition: background 0.15s ease;
+    }
+
+    .topbar-logout-btn:hover {
+      background: var(--danger-hover);
+    }
+
+    .topbar-logout-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .app-workspace {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      align-items: flex-start;
+    }
+
+    /* White Light Sidebar matching Screenshot */
     .sidebar {
-      width: 265px;
+      width: 268px;
       max-width: 85vw;
       background: var(--sidebar-bg);
       color: var(--sidebar-text);
+      border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      position: fixed;
-      top: 0;
-      right: 0;
-      bottom: 0;
+      position: sticky;
+      top: 66px;
+      height: calc(100vh - 66px);
+      flex-shrink: 0;
       z-index: 40;
       transition: transform 0.25s ease;
     }
 
     .sidebar-header {
-      padding: 1.25rem 1.2rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      justify-content: space-between;
+      gap: 0.65rem;
+      background: #fafcfb;
     }
 
-    .sidebar-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
+    .sidebar-user-mini {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .sidebar-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary-light);
+      color: var(--primary);
       display: grid;
       place-items: center;
       flex-shrink: 0;
+      font-weight: 800;
     }
 
-    .sidebar-title {
-      font-size: 1rem;
+    .sidebar-user-name {
+      color: var(--text);
       font-weight: 700;
-      color: #fff;
-      line-height: 1.3;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .sidebar-subtitle {
-      font-size: 0.75rem;
-      color: #94a3b8;
+    .sidebar-user-role {
+      color: var(--primary);
+      font-size: 0.74rem;
+      font-weight: 700;
     }
 
     .nav-list {
       list-style: none;
-      padding: 0.85rem 0.75rem;
+      padding: 0.8rem 0.7rem;
       flex: 1;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.22rem;
+    }
+
+    .nav-section-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0.65rem 0.75rem 0.25rem;
+      margin-top: 0.25rem;
+      border-top: 1px solid var(--border);
     }
 
     .nav-btn {
@@ -267,64 +464,49 @@
       background: transparent;
       border: none;
       color: var(--sidebar-text);
-      padding: 0.72rem 0.9rem;
-      border-radius: 8px;
+      padding: 0.66rem 0.85rem;
+      border-radius: 10px;
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.7rem;
       cursor: pointer;
       transition: all 0.15s ease;
       text-align: right;
-      font-weight: 500;
+      font-weight: 600;
+      font-size: 0.9rem;
     }
 
     .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
+      background: #f0fdfa;
+      color: var(--primary);
     }
 
     .nav-btn.active {
       background: var(--primary);
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(13, 122, 101, 0.28);
     }
 
     .nav-btn svg {
-      width: 19px;
-      height: 19px;
+      width: 18px;
+      height: 18px;
       flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .nav-btn.active svg {
+      opacity: 1;
     }
 
     .sidebar-footer {
-      padding: 0.9rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.85rem;
+      border-top: 1px solid var(--border);
       font-size: 0.78rem;
-      color: #94a3b8;
+      color: var(--text-muted);
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-    }
-
-    .sidebar-user-box {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 0.55rem 0.7rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .sidebar-user-name {
-      color: #fff;
-      font-weight: 700;
-      font-size: 0.84rem;
-    }
-
-    .sidebar-user-role {
-      color: #93c5fd;
-      font-size: 0.74rem;
+      background: #fafcfb;
     }
 
     .sync-dot {
@@ -338,7 +520,6 @@
 
     .main-wrapper {
       flex: 1;
-      margin-right: 265px;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -346,73 +527,44 @@
       overflow-x: clip;
     }
 
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1.5rem;
-      padding-top: calc(0.85rem + env(safe-area-inset-top));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      min-width: 0;
-    }
-
-    .menu-toggle {
-      display: none;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.45rem;
-      cursor: pointer;
-      color: var(--text);
-      flex-shrink: 0;
-    }
-
-    .page-heading {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: var(--text);
-      min-width: 0;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .user-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 0.25rem 0.7rem;
-      font-size: 0.82rem;
-    }
-
     .content {
-      padding: 1.5rem;
+      padding: 1.35rem 1.5rem;
       max-width: 1400px;
       width: 100%;
       margin: 0 auto;
     }
 
+    .page-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.15rem;
+    }
+
+    .page-heading {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .page-subheading {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .page-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
     .dash-section-heading {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: var(--text);
       margin-bottom: 0.75rem;
@@ -442,7 +594,7 @@
 
     .card-title {
       font-size: 1.05rem;
-      font-weight: 700;
+      font-weight: 800;
       color: var(--text);
       display: flex;
       align-items: center;
@@ -450,6 +602,7 @@
       flex-wrap: wrap;
     }
 
+    /* Stat cards styled like screenshot (left colored border + clean badge) */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -460,13 +613,14 @@
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem 1.05rem;
+      border-left: 4px solid var(--stat-accent, var(--primary));
+      border-radius: 12px;
+      padding: 0.95rem 1.05rem;
       box-shadow: var(--shadow);
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 0.75rem;
+      gap: 0.45rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
     }
 
@@ -475,71 +629,77 @@
     }
 
     .stat-card.clickable:hover {
-      border-color: #cbd5e1;
       box-shadow: var(--shadow-md);
-      transform: translateY(-1px);
+      transform: translateY(-2px);
     }
 
     .stat-card.clickable:active {
       transform: scale(0.99);
     }
 
-    .stat-card-main {
+    .stat-card-top {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .stat-card-info {
-      min-width: 0;
-      flex: 1;
+      justify-content: space-between;
+      gap: 0.5rem;
     }
 
     .stat-label {
-      font-size: 0.82rem;
+      font-size: 0.84rem;
+      font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 0.18rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
+    .stat-icon-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--stat-bg, var(--primary-light));
+      color: var(--stat-accent, var(--primary));
+    }
+
+    .stat-icon-pill svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .stat-card-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
     .stat-value {
-      font-size: 1.48rem;
+      font-size: 1.55rem;
       font-weight: 800;
       color: var(--text);
       line-height: 1.2;
     }
 
     .stat-value.stat-value-sm {
-      font-size: 1.12rem;
+      font-size: 1.15rem;
     }
 
     .stat-sub {
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
-      margin-top: 0.15rem;
+      font-weight: 600;
+      margin-top: 0.1rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .stat-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      color: #fff;
-    }
-
     .stat-arrow {
       color: #94a3b8;
       flex-shrink: 0;
-      align-self: flex-end;
       display: inline-flex;
       padding: 0.1rem;
     }
@@ -556,9 +716,9 @@
       justify-content: center;
       gap: 0.45rem;
       padding: 0.52rem 0.95rem;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid transparent;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
       white-space: nowrap;
@@ -572,16 +732,16 @@
     }
 
     .btn-sm {
-      padding: 0.35rem 0.65rem;
+      padding: 0.35rem 0.68rem;
       font-size: 0.82rem;
-      border-radius: 6px;
+      border-radius: 7px;
     }
 
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
 
     .btn-success { background: var(--success); color: #fff; }
-    .btn-success:hover { background: #15803d; }
+    .btn-success:hover { background: #059669; }
 
     .btn-whatsapp { background: var(--whatsapp); color: #fff; }
     .btn-whatsapp:hover { background: var(--whatsapp-hover); }
@@ -590,28 +750,29 @@
     .btn-warning:hover { background: #b45309; }
 
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-danger:hover { background: #b91c1c; }
+    .btn-danger:hover { background: var(--danger-hover); }
 
     .btn-outline {
       background: var(--surface);
-      border-color: var(--border);
+      border-color: #cbd5e1;
       color: var(--text);
     }
     .btn-outline:hover {
-      background: var(--bg);
-      border-color: #cbd5e1;
+      background: #f8fafc;
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .btn-soft-primary { background: var(--primary-light); color: var(--primary); }
-    .btn-soft-primary:hover { background: #dbeafe; }
+    .btn-soft-primary:hover { background: #ccfbf1; }
 
     .btn-soft-danger { background: var(--danger-light); color: var(--danger); }
-    .btn-soft-danger:hover { background: #fecaca; }
+    .btn-soft-danger:hover { background: #fecdd3; }
 
-    .btn-soft-success { background: var(--success-light); color: var(--success); }
-    .btn-soft-success:hover { background: #bbf7d0; }
+    .btn-soft-success { background: var(--success-light); color: #047857; }
+    .btn-soft-success:hover { background: #a7f3d0; }
 
-    .btn-soft-warning { background: var(--warning-light); color: var(--warning); }
+    .btn-soft-warning { background: var(--warning-light); color: #b45309; }
     .btn-soft-warning:hover { background: #fde68a; }
 
     .btn-soft-info { background: var(--info-light); color: var(--info); }
@@ -633,7 +794,7 @@
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-right: 4px solid var(--primary);
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .bulk-actions-info {
@@ -660,7 +821,7 @@
       padding: 0.65rem 0.85rem;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .quick-filter-btn {
@@ -708,7 +869,7 @@
       padding: 0.85rem 1rem;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -717,10 +878,10 @@
     }
 
     .queue-warn-banner {
-      padding: 0.7rem 0.9rem;
-      border-radius: 8px;
-      background: var(--warning-light);
-      border: 1px solid #fde68a;
+      padding: 0.75rem 0.95rem;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
       color: #92400e;
       font-size: 0.84rem;
       font-weight: 600;
@@ -744,7 +905,7 @@
       padding: 0.9rem;
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
     }
 
     .form-group {
@@ -761,24 +922,24 @@
 
     .form-label {
       font-size: 0.84rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--secondary);
     }
 
     .form-control {
       padding: 0.5rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
       background: var(--surface);
       color: var(--text);
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s;
       width: 100%;
     }
 
     .form-control:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px rgba(13, 122, 101, 0.14);
     }
 
     .form-control:disabled {
@@ -798,7 +959,7 @@
     }
     .status-select.st-pending { background: #e2e8f0; color: #334155; }
     .status-select.st-in_progress { background: var(--warning-light); color: var(--warning); border-color: #fde68a; }
-    .status-select.st-completed { background: var(--success-light); color: var(--success); border-color: #bbf7d0; }
+    .status-select.st-completed { background: var(--success-light); color: #047857; border-color: #a7f3d0; }
 
     .att-switch-wrap {
       display: inline-flex;
@@ -855,7 +1016,7 @@
     }
     .att-status-pill.is-present {
       background: var(--success-light);
-      color: var(--success);
+      color: #047857;
     }
     .att-status-pill.is-absent {
       background: var(--danger-light);
@@ -881,7 +1042,7 @@
 
     .sticky-save-bar.is-dirty {
       background: #fffbeb;
-      border-color: #fde68a;
+      border-color: #fcd34d;
       border-top-color: var(--warning);
     }
 
@@ -961,7 +1122,7 @@
       gap: 0.65rem;
       padding: 0.85rem;
       background: var(--primary-light);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #99f6e4;
       border-radius: 8px;
       margin-top: 0.35rem;
     }
@@ -970,7 +1131,7 @@
       background: #fff;
       padding: 0.5rem 0.7rem;
       border-radius: 6px;
-      border: 1px solid #dbeafe;
+      border: 1px solid #ccfbf1;
     }
 
     .fee-summary-item small {
@@ -993,7 +1154,7 @@
 
     .eval-sub-card {
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 0.75rem;
       background: #f8fafc;
     }
@@ -1022,9 +1183,9 @@
 
     .eval-highlight-banner {
       padding: 0.8rem 1rem;
-      border-radius: 8px;
-      background: var(--warning-light);
-      border: 1px solid #fde68a;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
       color: #92400e;
       font-size: 0.88rem;
       margin-bottom: 0.85rem;
@@ -1043,8 +1204,8 @@
     }
 
     .role-info-item {
-      padding: 0.7rem 0.85rem;
-      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+      border-radius: 10px;
       background: #f8fafc;
       border: 1px solid var(--border);
       font-size: 0.82rem;
@@ -1054,7 +1215,7 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--surface);
     }
 
@@ -1095,16 +1256,29 @@
       background: #fef3c7;
     }
     tr.row-current-week {
-      background: #eff6ff;
+      background: #ecfdf5;
     }
     tr.row-current-week:hover {
-      background: #dbeafe;
+      background: #d1fae5;
     }
     tr.row-sent {
       background: #f0fdf4;
     }
     tr.row-sent:hover {
       background: #dcfce7;
+    }
+
+    tr.row-hidden {
+      background: #f8fafc;
+      opacity: 0.65;
+    }
+    tr.row-hidden:hover {
+      background: #f1f5f9;
+      opacity: 0.85;
+    }
+    tr.row-hidden .st-name-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
     }
 
     .badge {
@@ -1126,8 +1300,8 @@
     }
 
     .badge-primary { background: var(--primary-light); color: var(--primary); }
-    .badge-success { background: var(--success-light); color: var(--success); }
-    .badge-warning { background: var(--warning-light); color: var(--warning); }
+    .badge-success { background: var(--success-light); color: #047857; }
+    .badge-warning { background: var(--warning-light); color: #b45309; }
     .badge-danger { background: var(--danger-light); color: var(--danger); }
     .badge-info { background: var(--info-light); color: var(--info); }
     .badge-neutral { background: #e2e8f0; color: #334155; }
@@ -1135,15 +1309,15 @@
     .grade-input {
       width: 78px;
       padding: 0.4rem 0.45rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       text-align: center;
       font-weight: 700;
     }
     .grade-input:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+      box-shadow: 0 0 0 2px rgba(13, 122, 101, 0.16);
     }
     .grade-input.invalid {
       border-color: var(--danger);
@@ -1203,7 +1377,7 @@
       align-items: center;
       justify-content: center;
       padding: 1rem;
-      z-index: 60;
+      z-index: 65;
       backdrop-filter: blur(2px);
     }
 
@@ -1213,7 +1387,7 @@
 
     .modal {
       background: #fff;
-      border-radius: 12px;
+      border-radius: 14px;
       width: 100%;
       max-width: 540px;
       max-height: 92vh;
@@ -1245,7 +1419,7 @@
 
     .modal-title {
       font-size: 1.05rem;
-      font-weight: 700;
+      font-weight: 800;
     }
 
     .modal-close {
@@ -1292,23 +1466,23 @@
     }
 
     .toast {
-      background: var(--sidebar-bg);
+      background: var(--topbar-bg);
       color: #fff;
-      padding: 0.72rem 1.1rem;
-      border-radius: 8px;
+      padding: 0.75rem 1.15rem;
+      border-radius: 10px;
       box-shadow: var(--shadow-md);
       font-size: 0.88rem;
-      font-weight: 500;
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      border-right: 4px solid var(--primary);
+      border-right: 4px solid var(--accent-gold);
       animation: slideUp 0.2s ease;
     }
 
     .toast.success { border-right-color: var(--success); }
     .toast.error { border-right-color: var(--danger); }
-    .toast.warning { border-right-color: var(--warning); }
+    .toast.warning { border-right-color: var(--accent-gold); }
 
     @keyframes slideUp {
       from { opacity: 0; transform: translateY(10px); }
@@ -1318,7 +1492,7 @@
     .report-sheet {
       background: #fff;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 1.75rem;
       box-shadow: var(--shadow);
       color: #000;
@@ -1329,7 +1503,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      border-bottom: 2px solid #0f172a;
+      border-bottom: 2px solid #075244;
       padding-bottom: 0.9rem;
       margin-bottom: 1.1rem;
       gap: 1rem;
@@ -1339,6 +1513,7 @@
     .report-school {
       font-size: 1.25rem;
       font-weight: 800;
+      color: #075244;
     }
 
     .report-meta {
@@ -1356,7 +1531,7 @@
       font-size: 1.2rem;
       font-weight: 800;
       display: inline-block;
-      border-bottom: 2px solid #cbd5e1;
+      border-bottom: 2px solid #99f6e4;
       padding-bottom: 0.25rem;
     }
 
@@ -1366,7 +1541,7 @@
       color: #0f172a;
       margin: 0.9rem 0 0.45rem;
       padding: 0.35rem 0.65rem;
-      background: #f1f5f9;
+      background: #f0fdfa;
       border-right: 4px solid var(--primary);
       border-radius: 4px;
     }
@@ -1395,8 +1570,9 @@
     }
 
     .report-table th {
-      background: #f1f5f9 !important;
+      background: #f0fdfa !important;
       font-weight: 700;
+      color: #075244;
     }
 
     .report-summary-boxes {
@@ -1433,7 +1609,7 @@
       position: fixed;
       inset: 0;
       background: rgba(15, 23, 42, 0.45);
-      z-index: 35;
+      z-index: 50;
     }
 
     .mobile-bottom-nav {
@@ -1442,16 +1618,20 @@
 
     @media (max-width: 960px) {
       .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        height: 100vh;
+        z-index: 55;
         transform: translateX(100%);
+        box-shadow: -8px 0 25px rgba(15, 23, 42, 0.16);
       }
       .sidebar.open {
         transform: translateX(0);
       }
       .sidebar-backdrop.open {
         display: block;
-      }
-      .main-wrapper {
-        margin-right: 0;
       }
       .menu-toggle {
         display: inline-flex;
@@ -1512,10 +1692,11 @@
       }
 
       .topbar {
-        padding: 0.6rem 0.75rem;
-        padding-top: calc(0.6rem + env(safe-area-inset-top));
+        padding: 0.55rem 0.75rem;
+        padding-top: calc(0.55rem + env(safe-area-inset-top));
         gap: 0.5rem;
         flex-wrap: nowrap;
+        min-height: 58px;
       }
 
       .topbar-right {
@@ -1524,20 +1705,25 @@
         min-width: 0;
       }
 
-      .menu-toggle {
-        width: 38px;
-        height: 38px;
-        padding: 0;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 6px;
+      .topbar-brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
       }
 
-      .page-heading {
-        font-size: 1rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .topbar-school-title {
+        font-size: 0.92rem;
+      }
+
+      .topbar-user-line {
+        display: none;
+      }
+
+      .menu-toggle {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 8px;
       }
 
       .topbar-actions {
@@ -1545,24 +1731,37 @@
         gap: 0.35rem;
       }
 
-      #topbar-date,
-      .user-pill {
+      .topbar-date-pill {
         display: none;
       }
 
-      .topbar-actions .btn {
+      .topbar-pill-btn,
+      .topbar-logout-btn {
         width: 36px;
         height: 36px;
         padding: 0;
-        border-radius: 6px;
+        border-radius: 8px;
         font-size: 0;
         gap: 0;
-        border-color: var(--border);
+        justify-content: center;
       }
 
-      .topbar-actions .btn svg {
+      .topbar-pill-btn svg,
+      .topbar-logout-btn svg {
         width: 18px;
         height: 18px;
+      }
+
+      .page-header-bar {
+        margin-bottom: 0.85rem;
+      }
+
+      .page-heading {
+        font-size: 1.1rem;
+      }
+
+      .page-header-actions {
+        display: none;
       }
 
       .content {
@@ -1572,7 +1771,7 @@
       .card {
         padding: 0.9rem;
         margin-bottom: 0.9rem;
-        border-radius: 8px;
+        border-radius: 10px;
       }
 
       .card-header {
@@ -1596,34 +1795,28 @@
       }
 
       .stat-card {
-        padding: 0.72rem 0.7rem;
+        padding: 0.72rem 0.75rem;
         gap: 0.35rem;
-        border-radius: 6px;
-        align-items: center;
+        border-radius: 10px;
       }
 
-      .stat-card-main {
-        gap: 0.55rem;
+      .stat-icon-pill {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
       }
 
-      .stat-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 6px;
-      }
-
-      .stat-icon svg {
-        width: 20px;
-        height: 20px;
+      .stat-icon-pill svg {
+        width: 16px;
+        height: 16px;
       }
 
       .stat-label {
         font-size: 0.74rem;
-        margin-bottom: 0.1rem;
       }
 
       .stat-value {
-        font-size: 1.2rem;
+        font-size: 1.25rem;
       }
 
       .stat-value.stat-value-sm {
@@ -1632,11 +1825,6 @@
 
       .stat-sub {
         font-size: 0.68rem;
-      }
-
-      .stat-arrow svg {
-        width: 13px;
-        height: 13px;
       }
 
       .filters-bar {
@@ -1705,7 +1893,7 @@
         width: 96%;
         max-width: 96vw;
         max-height: 92vh;
-        border-radius: 10px;
+        border-radius: 12px;
       }
 
       .modal-header {
@@ -1765,24 +1953,31 @@
       .table-responsive.mobile-cards tbody tr {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 8px;
+        border-radius: 10px;
         padding: 0.55rem 0.75rem;
         box-shadow: var(--shadow);
       }
 
       .table-responsive.mobile-cards tbody tr.row-warning {
         background: #fffbeb;
-        border-color: #fde68a;
+        border-color: #fcd34d;
       }
 
       .table-responsive.mobile-cards tbody tr.row-current-week {
-        background: #eff6ff;
-        border-color: #bfdbfe;
+        background: #ecfdf5;
+        border-color: #a7f3d0;
       }
 
       .table-responsive.mobile-cards tbody tr.row-sent {
         background: #f0fdf4;
         border-color: #bbf7d0;
+      }
+
+      .table-responsive.mobile-cards tbody tr.row-hidden {
+        background: #f8fafc;
+        border-style: dashed;
+        border-color: #cbd5e1;
+        opacity: 0.72;
       }
 
       .table-responsive.mobile-cards tbody td {
@@ -1942,155 +2137,182 @@
   </div>
 
   <div id="app">
-    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
-
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-logo">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="menu-toggle" onclick="toggleSidebar(true)" title="القائمة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+            <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+        <div class="topbar-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="22" height="22">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
             <path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
         </div>
-        <div>
-          <div class="sidebar-title" id="sidebar-school-name">المدرسة النموذجية</div>
-          <div class="sidebar-subtitle" id="sidebar-academic-year">نظام الإدارة المدرسية</div>
+        <div class="topbar-brand-info">
+          <div class="topbar-brand-row">
+            <span class="topbar-school-title" id="sidebar-school-name">المدرسة النموذجية</span>
+          </div>
+          <div class="topbar-user-line">
+            <span id="topbar-user-name">—</span>
+            <span>•</span>
+            <span id="topbar-user-role" class="topbar-role-gold">—</span>
+            <span>•</span>
+            <span id="sidebar-academic-year">نظام الإدارة المدرسية</span>
+          </div>
         </div>
       </div>
 
-      <ul class="nav-list" id="nav-list">
-        <li>
-          <button class="nav-btn active" data-page="dashboard" onclick="navigate('dashboard')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            <span>لوحة التحكم</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="classes" onclick="navigate('classes')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>
-            <span>الصفوف والشُعب</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="subjects" onclick="navigate('subjects')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
-            <span>المواد الدراسية</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="study-plan" onclick="navigate('study-plan')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
-            <span>الخطة الدراسية</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="students" onclick="navigate('students')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span>الطلاب</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="attendance" onclick="navigate('attendance')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
-            <span>حضور الطلاب</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="grades" onclick="navigate('grades')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>الدرجات والاختبارات</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="evaluations" onclick="navigate('evaluations')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/></svg>
-            <span>تقييم الطالب والتوصيات</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="fees" onclick="navigate('fees')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span>أقساط الطلاب</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="reports" onclick="navigate('reports')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>التقارير (PDF وصور وExcel)</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="users" onclick="navigate('users')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-            <span>إدارة المستخدمين</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-btn" data-page="settings" onclick="navigate('settings')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>النسخ الاحتياطي والإعدادات</span>
-          </button>
-        </li>
-      </ul>
+      <div class="topbar-actions">
+        <span class="topbar-date-pill" id="topbar-date"></span>
+        <button class="topbar-pill-btn" id="topbar-btn-eval" onclick="navigate('evaluations')" title="التقييم والواتساب">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          التقييم والواتساب
+        </button>
+        <button class="topbar-pill-btn" id="topbar-btn-reports" onclick="navigate('reports')" title="مركز التقارير">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          التقارير
+        </button>
+        <button class="topbar-pill-btn" onclick="openMyPasswordModal()" title="تغيير كلمة المرور">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          كلمة المرور
+        </button>
+        <button class="topbar-logout-btn" onclick="logout()" title="تسجيل الخروج">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          خروج
+        </button>
+      </div>
+    </header>
 
-      <div class="sidebar-footer">
-        <div class="sidebar-user-box">
-          <div>
-            <div class="sidebar-user-name" id="sidebar-user-name">—</div>
-            <div class="sidebar-user-role" id="sidebar-user-role">—</div>
+    <div class="app-workspace">
+      <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-user-mini">
+            <div class="sidebar-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div class="sidebar-user-name" id="sidebar-user-name">—</div>
+              <div class="sidebar-user-role" id="sidebar-user-role">—</div>
+            </div>
           </div>
-          <button class="btn btn-sm btn-soft-danger" style="padding:0.25rem 0.45rem;" onclick="logout()" title="تسجيل الخروج">
+          <button class="btn btn-sm btn-soft-danger" style="padding:0.25rem 0.45rem;min-height:auto;" onclick="logout()" title="تسجيل الخروج">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
         </div>
-        <div id="sync-status-line">
-          <span class="sync-dot" id="sync-status-dot" style="background:#4ade80;"></span>
-          <span id="sync-status-text" style="color:#4ade80;font-weight:700;">المزامنة السحابية: مُفعّلة</span>
-        </div>
-        <button class="btn btn-sm btn-primary" id="sidebar-quick-backup" style="width:100%;" onclick="exportBackupJSON()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          نسخة احتياطية سريعة
-        </button>
-      </div>
-    </aside>
 
-    <div class="main-wrapper">
-      <header class="topbar">
-        <div class="topbar-right">
-          <button class="menu-toggle" onclick="toggleSidebar(true)" title="القائمة">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
-              <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
-            </svg>
-          </button>
-          <h1 class="page-heading" id="page-title">لوحة التحكم</h1>
-        </div>
+        <ul class="nav-list" id="nav-list">
+          <li>
+            <button class="nav-btn active" data-page="dashboard" onclick="navigate('dashboard')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span>الشاشة الرئيسية</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="classes" onclick="navigate('classes')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg>
+              <span>الصفوف والشُعب</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="subjects" onclick="navigate('subjects')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+              <span>المواد الدراسية</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="study-plan" onclick="navigate('study-plan')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+              <span>الخطة الدراسية</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="students" onclick="navigate('students')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>الطلاب</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="attendance" onclick="navigate('attendance')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+              <span>حضور الطلاب</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="grades" onclick="navigate('grades')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>الدرجات والاختبارات</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="evaluations" onclick="navigate('evaluations')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/></svg>
+              <span>تقييم الطالب والتوصيات</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="fees" onclick="navigate('fees')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              <span>أقساط الطلاب</span>
+            </button>
+          </li>
+          <li class="nav-section-label">التقارير والإدارة</li>
+          <li>
+            <button class="nav-btn" data-page="reports" onclick="navigate('reports')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>التقارير (PDF وصور وExcel)</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="users" onclick="navigate('users')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span>إدارة المستخدمين</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="settings" onclick="navigate('settings')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>النسخ الاحتياطي والإعدادات</span>
+            </button>
+          </li>
+        </ul>
 
-        <div class="topbar-actions">
-          <span class="badge badge-primary" id="topbar-date"></span>
-          <button class="btn btn-sm btn-outline" id="topbar-btn-eval" onclick="navigate('evaluations')" title="التقييم والواتساب">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            التقييم والواتساب
-          </button>
-          <button class="btn btn-sm btn-outline" id="topbar-btn-reports" onclick="navigate('reports')" title="مركز التقارير">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            مركز التقارير
-          </button>
-          <div class="user-pill">
-            <strong id="topbar-user-name">—</strong>
-            <span class="badge badge-info" id="topbar-user-role">—</span>
+        <div class="sidebar-footer">
+          <div id="sync-status-line">
+            <span class="sync-dot" id="sync-status-dot" style="background:#10b981;"></span>
+            <span id="sync-status-text" style="color:#047857;font-weight:700;">المزامنة السحابية: مُفعّلة</span>
           </div>
-          <button class="btn btn-sm btn-outline" onclick="openMyPasswordModal()" title="تغيير كلمة المرور">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            كلمة المرور
-          </button>
-          <button class="btn btn-sm btn-soft-danger" onclick="logout()" title="تسجيل الخروج">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            تسجيل الخروج
+          <button class="btn btn-sm btn-primary" id="sidebar-quick-backup" style="width:100%;" onclick="exportBackupJSON()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            نسخة احتياطية سريعة
           </button>
         </div>
-      </header>
+      </aside>
 
-      <main class="content" id="main-content"></main>
+      <div class="main-wrapper">
+        <main class="content">
+          <div class="page-header-bar">
+            <div>
+              <h1 class="page-heading" id="page-title">لوحة الإحصائيات الرئيسية</h1>
+              <div class="page-subheading" id="page-subtitle">ملخص فوري للطلاب والحضور والدرجات والأقساط المدرسية</div>
+            </div>
+            <div class="page-header-actions">
+              <button class="btn btn-sm btn-primary" id="header-btn-reports" onclick="navigate('reports')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                التقارير
+              </button>
+              <button class="btn btn-sm btn-outline" id="header-btn-students" onclick="navigate('students')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                تصفح الطلاب
+              </button>
+            </div>
+          </div>
+          <div id="main-content"></div>
+        </main>
+      </div>
     </div>
 
     <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
@@ -2331,11 +2553,13 @@
 
     function normalizeAttendanceDay(rawDay) {
       if (!rawDay || typeof rawDay !== 'object') {
-        return { records: {}, bySubject: {} };
+        return { records: {}, bySubject: {}, hidden: {}, hiddenBySubject: {} };
       }
       const hasStructuredKeys =
         (rawDay.records && typeof rawDay.records === 'object') ||
-        (rawDay.bySubject && typeof rawDay.bySubject === 'object');
+        (rawDay.bySubject && typeof rawDay.bySubject === 'object') ||
+        (rawDay.hidden && typeof rawDay.hidden === 'object') ||
+        (rawDay.hiddenBySubject && typeof rawDay.hiddenBySubject === 'object');
 
       if (hasStructuredKeys) {
         const records = (rawDay.records && typeof rawDay.records === 'object') ? { ...rawDay.records } : {};
@@ -2347,7 +2571,16 @@
             }
           });
         }
-        return { records, bySubject };
+        const hidden = (rawDay.hidden && typeof rawDay.hidden === 'object') ? { ...rawDay.hidden } : {};
+        const hiddenBySubject = {};
+        if (rawDay.hiddenBySubject && typeof rawDay.hiddenBySubject === 'object') {
+          Object.keys(rawDay.hiddenBySubject).forEach(subId => {
+            if (rawDay.hiddenBySubject[subId] && typeof rawDay.hiddenBySubject[subId] === 'object') {
+              hiddenBySubject[subId] = { ...rawDay.hiddenBySubject[subId] };
+            }
+          });
+        }
+        return { records, bySubject, hidden, hiddenBySubject };
       }
 
       const legacyRecords = {};
@@ -2356,7 +2589,7 @@
           legacyRecords[k] = rawDay[k];
         }
       });
-      return { records: legacyRecords, bySubject: {} };
+      return { records: legacyRecords, bySubject: {}, hidden: {}, hiddenBySubject: {} };
     }
 
     function normalizeAppData(raw) {
@@ -2522,6 +2755,7 @@
     const attDraftState = {
       key: '',
       map: {},
+      hiddenMap: {},
       dirty: false
     };
 
@@ -2593,16 +2827,16 @@
       const txt = document.getElementById('sync-status-text');
       if (!dot || !txt) return;
       if (!navigator.onLine) {
-        dot.style.background = '#fbbf24';
-        txt.style.color = '#fbbf24';
+        dot.style.background = '#d97706';
+        txt.style.color = '#b45309';
         txt.textContent = 'وضع الأوفلاين: حفظ محلي مؤقت';
       } else if (fromCache) {
-        dot.style.background = '#60a5fa';
-        txt.style.color = '#93c5fd';
+        dot.style.background = '#0284c7';
+        txt.style.color = '#0369a1';
         txt.textContent = 'المزامنة السحابية: بيانات محلية';
       } else {
-        dot.style.background = '#4ade80';
-        txt.style.color = '#4ade80';
+        dot.style.background = '#10b981';
+        txt.style.color = '#047857';
         txt.textContent = 'المزامنة السحابية: مُفعّلة';
       }
     }
@@ -3029,7 +3263,6 @@
       });
 
       const roleLabel = getRoleLabel(user.role);
-      const roleBadgeClass = getRoleBadgeClass(user.role);
 
       document.getElementById('sidebar-user-name').textContent = user.fullName;
       document.getElementById('sidebar-user-role').textContent = roleLabel;
@@ -3037,13 +3270,19 @@
 
       const topRoleEl = document.getElementById('topbar-user-role');
       topRoleEl.textContent = roleLabel;
-      topRoleEl.className = `badge ${roleBadgeClass}`;
+      topRoleEl.className = 'topbar-role-gold';
 
       const evalBtn = document.getElementById('topbar-btn-eval');
       if (evalBtn) evalBtn.style.display = hasPageAccess('evaluations') ? '' : 'none';
 
       const repBtn = document.getElementById('topbar-btn-reports');
       if (repBtn) repBtn.style.display = hasPageAccess('reports') ? '' : 'none';
+
+      const hRepBtn = document.getElementById('header-btn-reports');
+      if (hRepBtn) hRepBtn.style.display = hasPageAccess('reports') ? '' : 'none';
+
+      const hStBtn = document.getElementById('header-btn-students');
+      if (hStBtn) hStBtn.style.display = hasPageAccess('students') ? '' : 'none';
 
       const backupBtn = document.getElementById('sidebar-quick-backup');
       if (backupBtn) backupBtn.style.display = hasPageAccess('settings') ? '' : 'none';
@@ -3091,7 +3330,7 @@
       openModal(
         'تأسيس حساب مدير النظام الأول',
         `
-          <div style="padding:0.75rem;background:var(--primary-light);border:1px solid #bfdbfe;border-radius:8px;font-size:0.84rem;color:#1e40af;">
+          <div style="padding:0.75rem;background:var(--primary-light);border:1px solid #99f6e4;border-radius:8px;font-size:0.84rem;color:#065f46;">
             يُستخدم هذا النموذج لمرة واحدة فقط عند تأسيس قاعدة البيانات لأول مرة. إذا كان هناك مدير نظام مسجل مسبقاً فسيتم رفض العملية تلقائياً لحماية النظام.
           </div>
           <form id="first-admin-form" onsubmit="handleFirstAdminSetup(event)">
@@ -3202,6 +3441,7 @@
       clearCachedProfile();
       attDraftState.key = '';
       attDraftState.map = {};
+      attDraftState.hiddenMap = {};
       attDraftState.dirty = false;
       gradeDraftState.dirtyStudents = {};
       bulkEvalQueueState.items = [];
@@ -3808,11 +4048,11 @@
         return { label: 'غير محدد', badgeClass: 'badge-neutral', color: '#64748b' };
       }
       const n = Number(pct);
-      if (n >= 90) return { label: 'ممتاز', badgeClass: 'badge-success', color: '#16a34a' };
-      if (n >= 80) return { label: 'جيد جداً', badgeClass: 'badge-primary', color: '#2563eb' };
+      if (n >= 90) return { label: 'ممتاز', badgeClass: 'badge-success', color: '#10b981' };
+      if (n >= 80) return { label: 'جيد جداً', badgeClass: 'badge-primary', color: '#0d7a65' };
       if (n >= 70) return { label: 'جيد', badgeClass: 'badge-info', color: '#0284c7' };
       if (n >= 60) return { label: 'مقبول', badgeClass: 'badge-warning', color: '#d97706' };
-      return { label: 'بحاجة لمتابعة', badgeClass: 'badge-danger', color: '#dc2626' };
+      return { label: 'بحاجة لمتابعة', badgeClass: 'badge-danger', color: '#e11d48' };
     }
 
     function getRatingBadgeClass(label) {
@@ -4177,7 +4417,7 @@
     }
 
     const PAGE_TITLES = {
-      dashboard: 'لوحة التحكم',
+      dashboard: 'لوحة الإحصائيات الرئيسية',
       classes: 'إدارة الصفوف والشُعب',
       subjects: 'إدارة المواد الدراسية الخاصة بكل صف',
       'study-plan': 'الخطة الدراسية وتوزيع الأسابيع',
@@ -4189,6 +4429,21 @@
       reports: 'التقارير (PDF وصور وExcel)',
       users: 'إدارة المستخدمين والصلاحيات',
       settings: 'النسخ الاحتياطي وإعدادات المدرسة'
+    };
+
+    const PAGE_SUBTITLES = {
+      dashboard: 'ملخص فوري للطلاب والحضور والدرجات والأقساط المدرسية',
+      classes: 'تنظيم الصفوف الدراسية والشُعب التابعة لها',
+      subjects: 'تحديد المواد والرسوم والساعات المخصصة لكل صف',
+      'study-plan': 'توزيع الدروس والحصص الأسبوعية ومتابعة الإنجاز',
+      students: 'البحث والتعديل وتسجيل المواد الدراسية للطلاب',
+      attendance: 'تسجيل الحضور والغياب مع إمكانية إخفاء الأسماء من التقرير',
+      grades: 'رصد درجات الاختبارات لكل مادة وحساب التقديرات',
+      evaluations: 'إنشاء التقييمات والتوصيات وإرسالها عبر واتساب وPDF',
+      fees: 'متابعة المدفوعات والحسميات والمتبقي وتذكير الأقساط',
+      reports: 'إصدار وطباعة تقارير PDF وصور وملفات Excel',
+      users: 'إدارة حسابات الموظفين والأدوار والصلاحيات',
+      settings: 'النسخ الاحتياطي السحابي وإعدادات المدرسة والواتساب'
     };
 
     function updateHeaderBrand() {
@@ -4223,6 +4478,8 @@
         btn.classList.toggle('active', btn.dataset.page === page);
       });
       document.getElementById('page-title').textContent = PAGE_TITLES[page] || '';
+      const subEl = document.getElementById('page-subtitle');
+      if (subEl) subEl.textContent = PAGE_SUBTITLES[page] || '';
       toggleSidebar(false);
       renderCurrentPage();
     }
@@ -4248,22 +4505,22 @@
       }
     }
 
-    function buildDashboardStatCard({ label, value, sub = '', color = '#2563eb', iconSvg = '', targetPage = '', valueSmall = false }) {
-      const arrowSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><line x1="17" y1="17" x2="7" y2="7"/><polyline points="7 17 7 7 17 7"/></svg>`;
+    function buildDashboardStatCard({ label, value, sub = '', color = '#0d7a65', bg = '#e6f7f3', iconSvg = '', targetPage = '', valueSmall = false }) {
+      const arrowSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="17" y1="17" x2="7" y2="7"/><polyline points="7 17 7 7 17 7"/></svg>`;
       const clickAttr = targetPage ? `onclick="navigate('${targetPage}')"` : '';
       return `
-        <div class="stat-card ${targetPage ? 'clickable' : ''}" ${clickAttr}>
-          <div class="stat-card-main">
-            <div class="stat-icon" style="background:${color};">
-              ${iconSvg}
-            </div>
-            <div class="stat-card-info">
-              <div class="stat-label">${label}</div>
+        <div class="stat-card ${targetPage ? 'clickable' : ''}" style="--stat-accent:${color};--stat-bg:${bg};" ${clickAttr}>
+          <div class="stat-card-top">
+            <div class="stat-label">${label}</div>
+            <div class="stat-icon-pill">${iconSvg}</div>
+          </div>
+          <div class="stat-card-bottom">
+            <div style="min-width:0;">
               <div class="stat-value ${valueSmall ? 'stat-value-sm' : ''}">${value}</div>
               ${sub ? `<div class="stat-sub">${sub}</div>` : ''}
             </div>
+            ${targetPage ? `<span class="stat-arrow">${arrowSvg}</span>` : ''}
           </div>
-          ${targetPage ? `<span class="stat-arrow">${arrowSvg}</span>` : ''}
         </div>
       `;
     }
@@ -4336,25 +4593,28 @@
         label: 'الطلاب',
         value: totalStudents,
         color: '#2563eb',
+        bg: '#eff6ff',
         targetPage: canStudents ? 'students' : (canFees ? 'fees' : ''),
-        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
       }));
 
       statCards.push(buildDashboardStatCard({
         label: 'الصفوف والشُعب',
         value: `${totalClasses} / ${totalSections}`,
         sub: `${totalClasses} صف • ${totalSections} شعبة`,
-        color: '#0f172a',
+        color: '#0d7a65',
+        bg: '#e6f7f3',
         targetPage: canClasses ? 'classes' : (canStudents ? 'students' : ''),
-        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>`
+        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>`
       }));
 
       statCards.push(buildDashboardStatCard({
         label: 'المواد الدراسية',
         value: totalSubjects,
-        color: '#16a34a',
+        color: '#10b981',
+        bg: '#d1fae5',
         targetPage: canSubjects ? 'subjects' : (canGrades ? 'grades' : ''),
-        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`
+        iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`
       }));
 
       if (canStudyPlan) {
@@ -4362,9 +4622,10 @@
           label: 'الخطة الدراسية',
           value: totalPlans,
           sub: currentWeekPlans.length > 0 ? `${currentWeekPlans.length} للأسبوع الحالي` : 'بنود موزعة',
-          color: '#d97706',
+          color: '#f59e0b',
+          bg: '#fef3c7',
           targetPage: 'study-plan',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>`
         }));
       }
 
@@ -4374,8 +4635,9 @@
           value: presentToday,
           sub: `غياب اليوم: ${absentToday}`,
           color: '#0284c7',
+          bg: '#e0f2fe',
           targetPage: 'attendance',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>`
         }));
       }
 
@@ -4384,8 +4646,9 @@
           label: 'التقييمات',
           value: totalEvaluations,
           color: '#7c3aed',
+          bg: '#f3e8ff',
           targetPage: 'evaluations',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
         }));
       }
 
@@ -4395,9 +4658,10 @@
           value: formatMoney(totalPaidFees),
           sub: `الصافي: ${formatMoney(totalRequiredFees)}`,
           valueSmall: true,
-          color: '#15803d',
+          color: '#059669',
+          bg: '#d1fae5',
           targetPage: 'fees',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`
         }));
 
         statCards.push(buildDashboardStatCard({
@@ -4405,9 +4669,10 @@
           value: formatMoney(totalRemainingFees),
           sub: `${incompleteStudents.length} طلاب متأخرين`,
           valueSmall: true,
-          color: '#dc2626',
+          color: '#e11d48',
+          bg: '#ffe4e6',
           targetPage: 'fees',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
         }));
       }
 
@@ -4416,19 +4681,15 @@
           label: 'المستخدمون',
           value: totalUsers,
           color: '#0891b2',
+          bg: '#cffafe',
           targetPage: 'users',
-          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+          iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
         }));
       }
 
       const canModifyStudents = currentUser && (currentUser.role === 'admin' || currentUser.role === 'affairs');
 
       container.innerHTML = `
-        <div class="dash-section-heading">
-          <span>الإحصائيات والوصول السريع</span>
-          <span style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">${today}</span>
-        </div>
-
         <div class="stats-grid">
           ${statCards.join('')}
         </div>
@@ -4453,9 +4714,9 @@
             </div>
 
             ${totalStudents === 0 && totalClasses === 0 && canSettings ? `
-              <div style="margin-top:1.1rem;padding:0.9rem;background:var(--primary-light);border:1px solid #bfdbfe;border-radius:8px;">
-                <div style="font-weight:700;color:var(--primary);margin-bottom:0.35rem;">مرحباً بك في نظام الإدارة المدرسية السحابي!</div>
-                <div style="font-size:0.86rem;color:var(--secondary);margin-bottom:0.7rem;">القاعدة السحابية فارغة حالياً. يمكنك البدء بإضافة الصفوف والمواد والخطة الدراسية والطلاب يدوياً، أو تحميل بيانات تجريبية جاهزة في Cloud Firestore لاستكشاف كافة المزايا فوراً.</div>
+              <div style="margin-top:1.1rem;padding:0.9rem;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;">
+                <div style="font-weight:700;color:#92400e;margin-bottom:0.35rem;">مرحباً بك في نظام الإدارة المدرسية السحابي!</div>
+                <div style="font-size:0.86rem;color:#78350f;margin-bottom:0.7rem;">القاعدة السحابية فارغة حالياً. يمكنك البدء بإضافة الصفوف والمواد والخطة الدراسية والطلاب يدوياً، أو تحميل بيانات تجريبية جاهزة في Cloud Firestore لاستكشاف كافة المزايا فوراً.</div>
                 <button class="btn btn-sm btn-primary" onclick="loadSampleData()">تعبئة بيانات تجريبية للتجربة السريعة</button>
               </div>
             ` : ''}
@@ -5010,8 +5271,18 @@
         });
         Object.keys(appData.attendance).forEach(dateKey => {
           const day = getAttendanceDayData(dateKey);
+          const patch = {};
+          let hasPatch = false;
           if (day.bySubject?.[subjectId]) {
-            ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: { bySubject: { [subjectId]: deleteField() } }, options: { merge: true } });
+            patch.bySubject = { [subjectId]: deleteField() };
+            hasPatch = true;
+          }
+          if (day.hiddenBySubject?.[subjectId]) {
+            patch.hiddenBySubject = { [subjectId]: deleteField() };
+            hasPatch = true;
+          }
+          if (hasPatch) {
+            ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: patch, options: { merge: true } });
           }
         });
         appData.evaluations.forEach(ev => {
@@ -5097,27 +5368,31 @@
           ${buildDashboardStatCard({
             label: 'الأسابيع / البنود',
             value: totalItems,
-            color: '#0f172a',
-            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+            color: '#0d7a65',
+            bg: '#e6f7f3',
+            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
           })}
           ${buildDashboardStatCard({
             label: 'الحصص المخططة',
             value: totalSessions,
             color: '#2563eb',
-            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+            bg: '#eff6ff',
+            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
           })}
           ${buildDashboardStatCard({
             label: 'الحصص المكتملة',
             value: completedSessions,
-            color: '#16a34a',
-            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>`
+            color: '#10b981',
+            bg: '#d1fae5',
+            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>`
           })}
           ${buildDashboardStatCard({
             label: selectedSub ? `ساعات (${escapeHtml(selectedSub.name)})` : 'الساعات المخصصة',
             value: allocatedHours,
             sub: selectedSub ? (diffHours >= 0 ? `متبقي للتوزيع: ${diffHours}` : `زيادة: ${Math.abs(diffHours)}`) : '',
             color: '#0284c7',
-            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`
+            bg: '#e0f2fe',
+            iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`
           })}
         </div>
 
@@ -5786,11 +6061,24 @@
             patch.records = { [studentId]: deleteField() };
             hasPatch = true;
           }
+          if (day.hidden && day.hidden[studentId] !== undefined) {
+            patch.hidden = { [studentId]: deleteField() };
+            hasPatch = true;
+          }
           if (day.bySubject) {
             Object.keys(day.bySubject).forEach(subId => {
               if (day.bySubject[subId] && day.bySubject[subId][studentId] !== undefined) {
                 if (!patch.bySubject) patch.bySubject = {};
                 patch.bySubject[subId] = { [studentId]: deleteField() };
+                hasPatch = true;
+              }
+            });
+          }
+          if (day.hiddenBySubject) {
+            Object.keys(day.hiddenBySubject).forEach(subId => {
+              if (day.hiddenBySubject[subId] && day.hiddenBySubject[subId][studentId] !== undefined) {
+                if (!patch.hiddenBySubject) patch.hiddenBySubject = {};
+                patch.hiddenBySubject[subId] = { [studentId]: deleteField() };
                 hasPatch = true;
               }
             });
@@ -5844,8 +6132,24 @@
       else if (type === 'subject') uiState.attSubjectId = value;
 
       attDraftState.key = '';
+      attDraftState.hiddenMap = {};
       attDraftState.dirty = false;
       renderCurrentPage();
+    }
+
+    function getAttendanceCountsForList(list) {
+      let presentCount = 0;
+      let absentCount = 0;
+      let hiddenCount = 0;
+      list.forEach(st => {
+        if (attDraftState.hiddenMap[st.id]) {
+          hiddenCount++;
+        } else {
+          if (attDraftState.map[st.id] === 'absent') absentCount++;
+          else presentCount++;
+        }
+      });
+      return { presentCount, absentCount, hiddenCount };
     }
 
     function renderAttendance(container) {
@@ -5871,11 +6175,15 @@
       const dayMap = selectedSubject
         ? (dayData.bySubject?.[selectedSubject.id] || {})
         : (dayData.records || {});
+      const hiddenDayMap = selectedSubject
+        ? (dayData.hiddenBySubject?.[selectedSubject.id] || {})
+        : (dayData.hidden || {});
 
       const currentKey = getAttDraftKey();
       if (attDraftState.key !== currentKey) {
         attDraftState.key = currentKey;
         attDraftState.map = {};
+        attDraftState.hiddenMap = {};
         attDraftState.dirty = false;
       }
 
@@ -5883,14 +6191,12 @@
         if (!attDraftState.map[st.id]) {
           attDraftState.map[st.id] = (dayMap[st.id] === 'absent') ? 'absent' : 'present';
         }
+        if (attDraftState.hiddenMap[st.id] === undefined) {
+          attDraftState.hiddenMap[st.id] = !!hiddenDayMap[st.id];
+        }
       });
 
-      let presentCount = 0;
-      let absentCount = 0;
-      list.forEach(st => {
-        if (attDraftState.map[st.id] === 'absent') absentCount++;
-        else presentCount++;
-      });
+      const { presentCount, absentCount, hiddenCount } = getAttendanceCountsForList(list);
 
       container.innerHTML = `
         <div class="card">
@@ -5902,7 +6208,9 @@
             <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
               <button class="btn btn-sm btn-soft-success" onclick="markAllAttendanceDraft('present')">الكل حاضر (ON)</button>
               <button class="btn btn-sm btn-soft-danger" onclick="markAllAttendanceDraft('absent')">الكل غائب (OFF)</button>
-              <button class="btn btn-sm btn-outline" onclick="exportAttendanceDirectPDF()">تقرير PDF</button>
+              ${hiddenCount > 0 ? `<button class="btn btn-sm btn-soft-warning" onclick="unhideAllAttendanceDraft()">إظهار الجميع (${hiddenCount})</button>` : ''}
+              <button class="btn btn-sm btn-primary" onclick="downloadAttendanceDirectPDF()">تحميل PDF</button>
+              <button class="btn btn-sm btn-outline" onclick="exportAttendanceDirectPDF()">طباعة PDF</button>
               <button class="btn btn-sm btn-soft-primary" onclick="exportAttendanceDirectImage(false)">حفظ كصورة</button>
               <button class="btn btn-sm btn-soft-info" onclick="exportAttendanceDirectImage(true)">مشاركة صورة</button>
               <button class="btn btn-sm btn-outline" onclick="exportAttendanceCSV()">Excel (CSV)</button>
@@ -5935,6 +6243,7 @@
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-right:auto;" id="att-summary-badges">
               <span class="badge badge-success">حاضر: ${presentCount}</span>
               <span class="badge badge-danger">غائب: ${absentCount}</span>
+              ${hiddenCount > 0 ? `<span class="badge badge-warning">مخفي من التقرير: ${hiddenCount}</span>` : ''}
             </div>
           </div>
 
@@ -5953,22 +6262,25 @@
                     <th>اسم الطالب</th>
                     <th>الصف والشُعبة</th>
                     <th>تفعيل الحضور / الغياب (${uiState.attDate})</th>
+                    <th>الظهور في التقرير (PDF/صورة)</th>
                     <th>السجل الكامل</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${list.map((st, idx) => {
                     const isPresent = attDraftState.map[st.id] !== 'absent';
+                    const isHidden = !!attDraftState.hiddenMap[st.id];
                     const savedPrev = dayMap[st.id];
                     const extraNote = (savedPrev === 'late' || savedPrev === 'excused')
                       ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">سابقاً: ${getAttendanceLabel(savedPrev)}</div>`
                       : '';
                     return `
-                      <tr>
+                      <tr class="${isHidden ? 'row-hidden' : ''}">
                         <td class="cell-index">${idx + 1}</td>
                         <td data-label="اسم الطالب">
-                          <strong>${escapeHtml(st.name)}</strong>
+                          <strong class="st-name-text">${escapeHtml(st.name)}</strong>
                           <span class="badge badge-neutral" style="margin-right:4px;">${escapeHtml(st.code || '—')}</span>
+                          ${isHidden ? '<span class="badge badge-warning" style="margin-right:4px;">مخفي من التقرير</span>' : ''}
                         </td>
                         <td data-label="الصف والشُعبة">${escapeHtml(getClassName(st.classId))} ${st.sectionId ? '- ' + escapeHtml(getSectionName(st.classId, st.sectionId)) : ''}</td>
                         <td data-label="الحالة (حاضر / غائب)">
@@ -5983,6 +6295,16 @@
                           </label>
                           ${extraNote}
                         </td>
+                        <td data-label="الظهور في التقرير">
+                          <button type="button"
+                            class="btn btn-sm ${isHidden ? 'btn-soft-warning' : 'btn-outline'}"
+                            onclick="toggleAttendanceHidden('${st.id}')"
+                            title="${isHidden ? 'اضغط لإظهار الطالب في الصورة وملف PDF' : 'اضغط لإخفاء الطالب من الصورة وملف PDF'}">
+                            ${isHidden
+                              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg> مخفي (إظهار)`
+                              : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> ظاهر (إخفاء)`}
+                          </button>
+                        </td>
                         <td data-label="السجل الكامل">
                           <button class="btn btn-sm btn-outline" onclick="openStudentAttendanceModal('${st.id}', '${escapeHtml(uiState.attSubjectId || 'all')}')">السجل</button>
                         </td>
@@ -5996,13 +6318,14 @@
             <div class="sticky-save-bar ${attDraftState.dirty ? 'is-dirty' : ''}" id="att-save-bar">
               <div class="save-bar-info">
                 <div class="save-bar-stats">
-                  <strong style="color:var(--success);">حاضر: <span id="att-bar-p">${presentCount}</span></strong>
+                  <strong style="color:var(--success);">حاضر بالتقرير: <span id="att-bar-p">${presentCount}</span></strong>
                   <span style="color:var(--border);">•</span>
-                  <strong style="color:var(--danger);">غائب: <span id="att-bar-a">${absentCount}</span></strong>
+                  <strong style="color:var(--danger);">غائب بالتقرير: <span id="att-bar-a">${absentCount}</span></strong>
+                  ${hiddenCount > 0 ? `<span style="color:var(--border);">•</span><strong style="color:var(--warning);">مخفي: ${hiddenCount}</strong>` : ''}
                   <span id="att-bar-dirty-badge" class="badge badge-warning" style="${attDraftState.dirty ? '' : 'display:none;'}">تعديلات غير محفوظة</span>
                 </div>
                 <div class="save-bar-msg" id="att-dirty-msg">
-                  ${attDraftState.dirty ? 'يوجد تغييرات لم تُحفظ بعد — اضغط حفظ للاعتماد' : 'اضغط حفظ لاعتماد سجل هذا اليوم في السحابة'}
+                  ${attDraftState.dirty ? 'يوجد تغييرات لم تُحفظ بعد — اضغط حفظ للاعتماد' : 'اضغط حفظ لاعتماد سجل هذا اليوم وإعدادات الإخفاء في السحابة'}
                 </div>
               </div>
               <button class="btn btn-success" id="save-att-btn" onclick="saveAttendanceBatch()" style="padding:0.65rem 1.4rem;font-size:0.95rem;">
@@ -6029,21 +6352,42 @@
       let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
       if (subjectId) list = list.filter(st => isStudentEnrolledInSubject(st, subjectId));
 
-      let p = 0, a = 0;
-      list.forEach(st => (attDraftState.map[st.id] === 'absent' ? a++ : p++));
+      const { presentCount, absentCount, hiddenCount } = getAttendanceCountsForList(list);
       const badges = document.getElementById('att-summary-badges');
-      if (badges) badges.innerHTML = `<span class="badge badge-success">حاضر: ${p}</span><span class="badge badge-danger">غائب: ${a}</span>`;
+      if (badges) {
+        badges.innerHTML = `<span class="badge badge-success">حاضر: ${presentCount}</span><span class="badge badge-danger">غائب: ${absentCount}</span>${hiddenCount > 0 ? `<span class="badge badge-warning">مخفي من التقرير: ${hiddenCount}</span>` : ''}`;
+      }
       const bp = document.getElementById('att-bar-p');
       const ba = document.getElementById('att-bar-a');
       const msg = document.getElementById('att-dirty-msg');
-      if (bp) bp.textContent = p;
-      if (ba) ba.textContent = a;
+      if (bp) bp.textContent = presentCount;
+      if (ba) ba.textContent = absentCount;
       if (msg) msg.textContent = 'يوجد تغييرات لم تُحفظ بعد — اضغط حفظ للاعتماد';
 
       const bar = document.getElementById('att-save-bar');
       if (bar) bar.classList.add('is-dirty');
       const dirtyBadge = document.getElementById('att-bar-dirty-badge');
       if (dirtyBadge) dirtyBadge.style.display = 'inline-flex';
+    }
+
+    function toggleAttendanceHidden(studentId) {
+      attDraftState.hiddenMap[studentId] = !attDraftState.hiddenMap[studentId];
+      attDraftState.dirty = true;
+      renderCurrentPage();
+      if (attDraftState.hiddenMap[studentId]) {
+        showToast('تم إخفاء الطالب من تقارير الحضور (PDF والصورة)', 'warning');
+      } else {
+        showToast('تمت إعادة إظهار الطالب في التقارير');
+      }
+    }
+
+    function unhideAllAttendanceDraft() {
+      Object.keys(attDraftState.hiddenMap).forEach(k => {
+        attDraftState.hiddenMap[k] = false;
+      });
+      attDraftState.dirty = true;
+      renderCurrentPage();
+      showToast('تم إظهار جميع الطلاب في التقرير');
     }
 
     function markAllAttendanceDraft(status) {
@@ -6067,21 +6411,32 @@
       const dateKey = uiState.attDate;
       const currentDay = getAttendanceDayData(dateKey);
       const patchMap = {};
+      const hiddenPatch = {};
       if (subjectId && !currentDay.bySubject[subjectId]) currentDay.bySubject[subjectId] = {};
+      if (subjectId && !currentDay.hiddenBySubject[subjectId]) currentDay.hiddenBySubject[subjectId] = {};
 
       list.forEach(st => {
         const val = attDraftState.map[st.id] === 'absent' ? 'absent' : 'present';
+        const isHid = !!attDraftState.hiddenMap[st.id];
         patchMap[st.id] = val;
-        if (subjectId) currentDay.bySubject[subjectId][st.id] = val;
-        else currentDay.records[st.id] = val;
+        hiddenPatch[st.id] = isHid;
+        if (subjectId) {
+          currentDay.bySubject[subjectId][st.id] = val;
+          currentDay.hiddenBySubject[subjectId][st.id] = isHid;
+        } else {
+          currentDay.records[st.id] = val;
+          currentDay.hidden[st.id] = isHid;
+        }
       });
       appData.attendance[dateKey] = currentDay;
 
       try {
-        const docPatch = subjectId ? { bySubject: { [subjectId]: patchMap } } : { records: patchMap };
+        const docPatch = subjectId
+          ? { bySubject: { [subjectId]: patchMap }, hiddenBySubject: { [subjectId]: hiddenPatch } }
+          : { records: patchMap, hidden: hiddenPatch };
         await setDoc(doc(db, 'attendance', dateKey), docPatch, { merge: true });
         attDraftState.dirty = false;
-        showToast('تم حفظ الحضور والغياب بنجاح');
+        showToast('تم حفظ الحضور والغياب وإعدادات العرض بنجاح');
         renderCurrentPage();
       } catch (err) {
         showToast(mapFirebaseAuthError(err), 'error');
@@ -6095,8 +6450,10 @@
       let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
       if (selectedSub) list = list.filter(st => isStudentEnrolledInSubject(st, selectedSub.id));
 
+      const visibleList = list.filter(st => !attDraftState.hiddenMap[st.id]);
+
       let p = 0, a = 0;
-      list.forEach(st => (attDraftState.map[st.id] === 'absent' ? a++ : p++));
+      visibleList.forEach(st => (attDraftState.map[st.id] === 'absent' ? a++ : p++));
 
       const classTxt = uiState.attClassId ? getClassName(uiState.attClassId) : 'جميع الصفوف';
       const secTxt = uiState.attSectionId ? 'شعبة ' + getSectionName(uiState.attClassId, uiState.attSectionId) : 'جميع الشُعب';
@@ -6119,30 +6476,32 @@
           </div>
 
           <div class="report-summary-boxes">
-            <div class="report-sum-box"><div>إجمالي الطلاب</div><strong>${list.length}</strong></div>
-            <div class="report-sum-box"><div>الحضور</div><strong style="color:#16a34a;">${p}</strong></div>
-            <div class="report-sum-box"><div>الغياب</div><strong style="color:#dc2626;">${a}</strong></div>
+            <div class="report-sum-box"><div>إجمالي الطلاب</div><strong>${visibleList.length}</strong></div>
+            <div class="report-sum-box"><div>الحضور</div><strong style="color:#10b981;">${p}</strong></div>
+            <div class="report-sum-box"><div>الغياب</div><strong style="color:#e11d48;">${a}</strong></div>
           </div>
 
-          <table class="report-table">
-            <thead>
-              <tr><th>م</th><th>الرقم</th><th>اسم الطالب</th><th>الصف والشُعبة</th><th>الحالة</th></tr>
-            </thead>
-            <tbody>
-              ${list.map((st, idx) => {
-                const isP = attDraftState.map[st.id] !== 'absent';
-                return `
-                  <tr>
-                    <td>${idx + 1}</td>
-                    <td>${escapeHtml(st.code || '—')}</td>
-                    <td><strong>${escapeHtml(st.name)}</strong></td>
-                    <td>${escapeHtml(getClassName(st.classId))} ${st.sectionId ? '- ' + escapeHtml(getSectionName(st.classId, st.sectionId)) : ''}</td>
-                    <td style="font-weight:700;color:${isP ? '#16a34a' : '#dc2626'};">${isP ? 'حاضر' : 'غائب'}</td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
+          ${visibleList.length === 0 ? '<p style="text-align:center;padding:1.5rem;color:#64748b;">لا يوجد طلاب ظاهرون في التقرير حالياً.</p>' : `
+            <table class="report-table">
+              <thead>
+                <tr><th>م</th><th>الرقم</th><th>اسم الطالب</th><th>الصف والشُعبة</th><th>الحالة</th></tr>
+              </thead>
+              <tbody>
+                ${visibleList.map((st, idx) => {
+                  const isP = attDraftState.map[st.id] !== 'absent';
+                  return `
+                    <tr>
+                      <td>${idx + 1}</td>
+                      <td>${escapeHtml(st.code || '—')}</td>
+                      <td><strong>${escapeHtml(st.name)}</strong></td>
+                      <td>${escapeHtml(getClassName(st.classId))} ${st.sectionId ? '- ' + escapeHtml(getSectionName(st.classId, st.sectionId)) : ''}</td>
+                      <td style="font-weight:700;color:${isP ? '#10b981' : '#e11d48'};">${isP ? 'حاضر' : 'غائب'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          `}
 
           <div class="report-footer">
             <div>توقيع المدرس: ........................</div>
@@ -6155,6 +6514,18 @@
     function exportAttendanceDirectPDF() {
       document.getElementById('print-container').innerHTML = buildDirectAttendanceReportHTML();
       window.print();
+    }
+
+    async function downloadAttendanceDirectPDF() {
+      showToast('جارٍ تجهيز ملف PDF للحضور والغياب...', 'warning');
+      try {
+        const blob = await renderHtmlSheetToPdfBlob(buildDirectAttendanceReportHTML());
+        const subName = uiState.attSubjectId ? `_${getSubjectById(uiState.attSubjectId)?.name || ''}` : '';
+        saveBlobAsFile(blob, `حضور${subName}_${uiState.attDate}.pdf`);
+        showToast('تم تنزيل ملف PDF بنجاح');
+      } catch (err) {
+        showToast('تعذر توليد ملف PDF: ' + (err?.message || ''), 'error');
+      }
     }
 
     function exportAttendanceDirectImage(shareOnMobile = false) {
@@ -6212,10 +6583,11 @@
       const selectedSub = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
       let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
       if (selectedSub) list = list.filter(st => isStudentEnrolledInSubject(st, selectedSub.id));
+      const visibleList = list.filter(st => !attDraftState.hiddenMap[st.id]);
       const subLabel = selectedSub ? selectedSub.name : 'حضور يومي عام';
 
       const headers = ['التاريخ', 'المادة', 'الرقم المدرسي', 'اسم الطالب', 'الصف', 'الشعبة', 'الحالة'];
-      const rows = list.map(st => [
+      const rows = visibleList.map(st => [
         uiState.attDate,
         subLabel,
         st.code || '',
@@ -6664,7 +7036,7 @@
             ${appData.evaluations.length > 0 ? `
               <select
                 aria-label="تصدير التقييمات"
-                style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.35rem 0.65rem;font-size:0.82rem;font-weight:600;color:var(--text);cursor:pointer;min-height:36px;"
+                style="display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.35rem 0.65rem;font-size:0.82rem;font-weight:600;color:var(--text);cursor:pointer;min-height:36px;"
                 onchange="if(this.value){ exportEvaluationsCSV(this.value); this.value=''; }">
                 <option value="">تصدير التقييمات (CSV) ▾</option>
                 ${student && studentEvals.length > 0 ? `<option value="${student.id}">تقييمات الطالب الحالي (${escapeHtml(student.name)})</option>` : ''}
@@ -6734,7 +7106,7 @@
               ${hasPageAccess('students') ? `<button class="btn btn-sm btn-primary" style="margin-top:0.65rem;" onclick="navigate('students')">الانتقال إلى سجل الطلاب</button>` : ''}
             </div>
           ` : `
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;padding:0.85rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;padding:0.85rem;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
               <div>
                 <div style="font-size:1.05rem;font-weight:800;">${escapeHtml(student.name)} <span class="badge badge-neutral">${escapeHtml(student.code || '—')}</span></div>
                 <div style="font-size:0.84rem;color:var(--secondary);margin-top:2px;">
@@ -7441,7 +7813,7 @@
         'تصدير جميع التقييمات PDF (باسم كل طالب)',
         `
           <div class="pdf-progress-wrap">
-            <div class="spinner" style="border-color:rgba(37,99,235,0.2);border-top-color:var(--primary);"></div>
+            <div class="spinner" style="border-color:rgba(13,122,101,0.2);border-top-color:var(--primary);"></div>
             <div style="font-weight:700;font-size:1rem;" id="pdf-bulk-status">جارٍ تحضير ملفات PDF...</div>
             <div style="width:100%;max-width:420px;">
               <div class="progress-bar-bg" style="height:12px;">
@@ -7880,11 +8252,11 @@
 
       container.innerHTML = `
         <div class="stats-grid">
-          ${buildDashboardStatCard({ label: 'الرسوم قبل الحسم', value: formatMoney(sumGross), valueSmall: true, color: '#475569', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'إجمالي الحسميات', value: formatMoney(sumDiscount), valueSmall: true, color: '#0284c7', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"/><path d="M9 15 15 9"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'الصافي المطلوب', value: formatMoney(sumRequired), valueSmall: true, color: '#2563eb', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'إجمالي المدفوع', value: formatMoney(sumPaid), valueSmall: true, color: '#16a34a', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'إجمالي المتبقي', value: formatMoney(sumRemaining), valueSmall: true, color: '#dc2626', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'الرسوم قبل الحسم', value: formatMoney(sumGross), valueSmall: true, color: '#475569', bg: '#f1f5f9', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'إجمالي الحسميات', value: formatMoney(sumDiscount), valueSmall: true, color: '#0284c7', bg: '#e0f2fe', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 15 15 9"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'الصافي المطلوب', value: formatMoney(sumRequired), valueSmall: true, color: '#0d7a65', bg: '#e6f7f3', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'إجمالي المدفوع', value: formatMoney(sumPaid), valueSmall: true, color: '#10b981', bg: '#d1fae5', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'إجمالي المتبقي', value: formatMoney(sumRemaining), valueSmall: true, color: '#e11d48', bg: '#ffe4e6', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` })}
         </div>
 
         <div class="card">
@@ -8875,7 +9247,11 @@
         const subject = uiState.reportSubjectId !== 'all' ? getSubjectById(uiState.reportSubjectId) : null;
         const dayData = getAttendanceDayData(uiState.reportDate);
         const hasSubEntries = hasAnySubjectAttendanceOnDay(dayData);
-        const targetStudents = subject ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id)) : filteredStudents;
+        let targetStudents = subject ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id)) : filteredStudents;
+        targetStudents = targetStudents.filter(st => {
+          if (subject) return !dayData.hiddenBySubject?.[subject.id]?.[st.id];
+          return !dayData.hidden?.[st.id];
+        });
 
         title = subject
           ? `تقرير الحضور والغياب ليوم (${uiState.reportDate}) — مادة (${getSubjectLabelWithClass(subject)})`
@@ -8907,6 +9283,7 @@
             const subParts = [];
             if (dayData.bySubject) {
               Object.keys(dayData.bySubject).forEach(subId => {
+                if (dayData.hiddenBySubject?.[subId]?.[st.id]) return;
                 const v = dayData.bySubject[subId]?.[st.id];
                 if (v) {
                   const subObj = getSubjectById(subId);
@@ -9004,7 +9381,7 @@
                   <td><strong>${escapeHtml(r.st.name)}</strong></td>
                   <td>${escapeHtml(getClassName(r.st.classId))}</td>
                   <td style="text-align:center;">${r.p}</td>
-                  <td style="text-align:center;font-weight:700;color:${r.a > 0 ? '#dc2626' : 'inherit'};">${r.a}</td>
+                  <td style="text-align:center;font-weight:700;color:${r.a > 0 ? '#e11d48' : 'inherit'};">${r.a}</td>
                   <td style="text-align:center;">${r.l}</td>
                   <td style="text-align:center;">${r.e}</td>
                   <td style="text-align:center;">${r.totalDays}</td>
@@ -9170,10 +9547,10 @@
 
       container.innerHTML = `
         <div class="stats-grid">
-          ${buildDashboardStatCard({ label: 'إجمالي المستخدمين', value: totalUsers, color: '#0f172a', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'الحسابات النشطة', value: activeUsers, color: '#16a34a', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'الحسابات المعطلة', value: disabledUsers, color: '#dc2626', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>` })}
-          ${buildDashboardStatCard({ label: 'مدراء النظام', value: activeAdmins, color: '#2563eb', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'إجمالي المستخدمين', value: totalUsers, color: '#0d7a65', bg: '#e6f7f3', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'الحسابات النشطة', value: activeUsers, color: '#10b981', bg: '#d1fae5', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'الحسابات المعطلة', value: disabledUsers, color: '#e11d48', bg: '#ffe4e6', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>` })}
+          ${buildDashboardStatCard({ label: 'مدراء النظام', value: activeAdmins, color: '#2563eb', bg: '#eff6ff', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>` })}
         </div>
 
         <div class="card">
@@ -9614,7 +9991,7 @@
     }
 
     function exportBackupJSON() {
-      const payload = { exportedAt: new Date().toISOString(), version: '4.3-firebase', data: appData };
+      const payload = { exportedAt: new Date().toISOString(), version: '4.4-firebase', data: appData };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
       saveBlobAsFile(blob, `school_backup_${todayISO()}.json`);
       showToast('تم تحميل ملف النسخة الاحتياطية (JSON)');
@@ -9638,7 +10015,7 @@
       normalized.students.forEach(st => { const { id, ...rest } = st; ops.push({ type: 'set', ref: doc(db, 'students', id), data: rest }); });
       Object.keys(normalized.attendance).forEach(dateKey => {
         const dayObj = normalizeAttendanceDay(normalized.attendance[dateKey]);
-        ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: { records: dayObj.records, bySubject: dayObj.bySubject } });
+        ops.push({ type: 'set', ref: doc(db, 'attendance', dateKey), data: { records: dayObj.records, bySubject: dayObj.bySubject, hidden: dayObj.hidden, hiddenBySubject: dayObj.hiddenBySubject } });
       });
       Object.keys(normalized.grades).forEach(stId => {
         const subjectsMap = normalized.grades[stId];
@@ -9671,7 +10048,7 @@
           const writeOps = await buildWriteNormalizedSchoolOps(normalized);
           await commitBatchOps([...deleteOps, ...writeOps]);
 
-          attDraftState.key = ''; attDraftState.dirty = false;
+          attDraftState.key = ''; attDraftState.hiddenMap = {}; attDraftState.dirty = false;
           gradeDraftState.dirtyStudents = {};
           uiState.subjectClassId = ''; uiState.planClassId = ''; uiState.planSubjectId = '';
           uiState.planStatus = 'all'; uiState.planSearch = ''; uiState.attSubjectId = '';
@@ -9728,7 +10105,9 @@
         attendance: {
           [today]: {
             records: { [st1]: 'present', [st2]: 'present', [st3]: 'absent', [st4]: 'present' },
-            bySubject: { [sub9Math.id]: { [st1]: 'present', [st2]: 'present', [st3]: 'absent' } }
+            bySubject: { [sub9Math.id]: { [st1]: 'present', [st2]: 'present', [st3]: 'absent' } },
+            hidden: {},
+            hiddenBySubject: {}
           }
         },
         grades: {
@@ -9754,7 +10133,7 @@
         const writeOps = await buildWriteNormalizedSchoolOps(sampleNormalized);
         await commitBatchOps([...deleteOps, ...writeOps]);
 
-        attDraftState.key = ''; attDraftState.dirty = false;
+        attDraftState.key = ''; attDraftState.hiddenMap = {}; attDraftState.dirty = false;
         gradeDraftState.dirtyStudents = {};
         uiState.attClassId = c9; uiState.gradeClassId = c9; uiState.gradeSubjectId = sub9Math.id;
         uiState.evalStudentId = st1; uiState.reportClassId = c9; uiState.reportSubjectId = sub9Math.id; uiState.reportStudentId = st1;
@@ -9774,7 +10153,7 @@
         const resetSettingsOp = { type: 'set', ref: doc(db, 'settings', 'general'), data: createDefaultSettings() };
         await commitBatchOps([...deleteOps, resetSettingsOp]);
 
-        attDraftState.key = ''; attDraftState.dirty = false;
+        attDraftState.key = ''; attDraftState.hiddenMap = {}; attDraftState.dirty = false;
         gradeDraftState.dirtyStudents = {};
         uiState.subjectClassId = ''; uiState.planClassId = ''; uiState.planSubjectId = '';
         uiState.attClassId = ''; uiState.attSectionId = ''; uiState.attSubjectId = '';
@@ -9834,9 +10213,12 @@
       saveStudent,
       onAttFilterChange,
       toggleAttendanceDraft,
+      toggleAttendanceHidden,
+      unhideAllAttendanceDraft,
       markAllAttendanceDraft,
       saveAttendanceBatch,
       exportAttendanceDirectPDF,
+      downloadAttendanceDirectPDF,
       exportAttendanceDirectImage,
       exportAttendanceCSV,
       onGradeFilterChange,
