@@ -2236,6 +2236,12 @@
             </button>
           </li>
           <li>
+            <button class="nav-btn" data-page="schedule" onclick="navigate('schedule')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>البرنامج</span>
+            </button>
+          </li>
+          <li>
             <button class="nav-btn" data-page="students" onclick="navigate('students')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               <span>الطلاب</span>
@@ -2426,23 +2432,23 @@
         label: 'مدير نظام',
         badgeClass: 'badge-primary',
         description: 'صلاحية كاملة على جميع الصفحات والإعدادات وإدارة المستخدمين والنسخ الاحتياطي',
-        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'fees', 'reports', 'users', 'settings'],
+        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'fees', 'reports', 'users', 'settings'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary', 'fees_report'],
         collections: ['settings', 'users', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations', 'payments']
       },
       affairs: {
         label: 'شؤون طلاب',
         badgeClass: 'badge-info',
-        description: 'إدارة الصفوف والمواد والخطة الدراسية والطلاب والحضور والدرجات والتقييمات والتقارير الأكاديمية',
-        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
+        description: 'إدارة الصفوف والمواد والخطة الدراسية والبرنامج والطلاب والحضور والدرجات والتقييمات والتقارير الأكاديمية',
+        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
         collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
       teacher: {
         label: 'مدرس',
         badgeClass: 'badge-success',
-        description: 'الخطة الدراسية، الطلاب، الحضور، الدرجات والاختبارات، التقييمات والواتساب، والتقارير الأكاديمية',
-        pages: ['dashboard', 'study-plan', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
+        description: 'الخطة الدراسية والبرنامج، الطلاب، الحضور، الدرجات والاختبارات، التقييمات والواتساب، والتقارير الأكاديمية',
+        pages: ['dashboard', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
         collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
@@ -2538,7 +2544,8 @@
         schoolName: 'مخبر لين اللغوي',
         academicYear: '2026 - 2027',
         currency: 'ل.س',
-        whatsappCountryCode: '963'
+        whatsappCountryCode: '963',
+        schedule: []
       };
     }
 
@@ -2732,6 +2739,7 @@
 
       const mergedSettings = { ...def.settings, ...(raw.settings || {}) };
       if (!mergedSettings.whatsappCountryCode) mergedSettings.whatsappCountryCode = '963';
+      mergedSettings.schedule = normalizeScheduleList(raw.schedule || (raw.settings && raw.settings.schedule));
 
       return {
         settings: mergedSettings,
@@ -2785,6 +2793,9 @@
       planSubjectId: '',
       planStatus: 'all',
       planSearch: '',
+      schedDayFilter: 'all',
+      schedClassFilter: '',
+      schedReportDate: todayISO(),
       studentSearch: '',
       studentClassId: '',
       studentSectionId: '',
@@ -2926,7 +2937,8 @@
         requiredInitialLoads.push(new Promise(r => { resFn = r; }));
         const unsub = onSnapshot(doc(db, 'settings', 'general'), (snap) => {
           if (snap.exists()) {
-            appData.settings = { ...createDefaultSettings(), ...snap.data() };
+            const sd = snap.data() || {};
+            appData.settings = { ...createDefaultSettings(), ...sd, schedule: normalizeScheduleList(sd.schedule) };
           }
           updateSyncStatusIndicator(snap.metadata.fromCache);
           markInitialDone(gate, resFn);
@@ -4490,6 +4502,7 @@
       classes: 'إدارة الصفوف والشُعب',
       subjects: 'إدارة المواد الدراسية الخاصة بكل صف',
       'study-plan': 'الخطة الدراسية وتوزيع الأسابيع',
+      schedule: 'البرنامج الأسبوعي للحصص',
       students: 'سجل الطلاب',
       attendance: 'حضور الطلاب',
       grades: 'الدرجات والاختبارات الخاصة بكل مادة',
@@ -4505,6 +4518,7 @@
       classes: 'تنظيم الصفوف الدراسية والشُعب التابعة لها',
       subjects: 'تحديد المواد والرسوم والساعات المخصصة لكل صف',
       'study-plan': 'توزيع الدروس والحصص الأسبوعية ومتابعة الإنجاز',
+      schedule: 'جدول الحصص حسب اليوم والصف والشعبة والوقت والمادة مع تقرير الحضور اليومي',
       students: 'البحث والتعديل وتسجيل المواد الدراسية للطلاب',
       attendance: 'تسجيل الحضور والغياب مع إمكانية إخفاء الأسماء من التقرير',
       grades: 'رصد درجات الاختبارات لكل مادة وحساب التقديرات',
@@ -4563,6 +4577,7 @@
         case 'classes': renderClasses(container); break;
         case 'subjects': renderSubjects(container); break;
         case 'study-plan': renderStudyPlan(container); break;
+        case 'schedule': renderSchedule(container); break;
         case 'students': renderStudents(container); break;
         case 'attendance': renderAttendance(container); break;
         case 'grades': renderGrades(container); break;
@@ -5758,6 +5773,400 @@
       uiState.reportPlanStatus = uiState.planStatus || 'all';
       navigate('reports');
       setTimeout(() => printCurrentReport(), 100);
+    }
+
+    const SCHEDULE_DAYS = [
+      { key: 'sun', label: 'الأحد' },
+      { key: 'mon', label: 'الاثنين' },
+      { key: 'tue', label: 'الثلاثاء' },
+      { key: 'wed', label: 'الأربعاء' },
+      { key: 'thu', label: 'الخميس' },
+      { key: 'fri', label: 'الجمعة' },
+      { key: 'sat', label: 'السبت' }
+    ];
+
+    function getScheduleDayKeyFromDate(dateStr) {
+      const d = new Date(String(dateStr || '') + 'T12:00:00');
+      if (isNaN(d.getTime())) return '';
+      return SCHEDULE_DAYS[d.getDay()].key;
+    }
+
+    function getScheduleDayLabel(key) {
+      const d = SCHEDULE_DAYS.find(x => x.key === key);
+      return d ? d.label : '—';
+    }
+
+    function normalizeScheduleList(raw) {
+      if (!Array.isArray(raw)) return [];
+      const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+      return raw.map(item => {
+        const it = (item && typeof item === 'object') ? item : {};
+        return {
+          id: it.id ? String(it.id) : uid('sch'),
+          day: SCHEDULE_DAYS.some(d => d.key === it.day) ? it.day : 'sun',
+          classId: it.classId ? String(it.classId) : '',
+          sectionId: it.sectionId ? String(it.sectionId) : '',
+          subjectId: it.subjectId ? String(it.subjectId) : '',
+          startTime: timeRe.test(it.startTime || '') ? it.startTime : '08:00',
+          endTime: timeRe.test(it.endTime || '') ? it.endTime : '09:00'
+        };
+      }).filter(x => x.classId && x.subjectId);
+    }
+
+    function getScheduleList() {
+      return normalizeScheduleList(appData.settings ? appData.settings.schedule : []);
+    }
+
+    function sortScheduleList(list) {
+      list.sort((a, b) => {
+        const da = SCHEDULE_DAYS.findIndex(d => d.key === a.day);
+        const db = SCHEDULE_DAYS.findIndex(d => d.key === b.day);
+        if (da !== db) return da - db;
+        if (a.startTime !== b.startTime) return String(a.startTime).localeCompare(String(b.startTime));
+        return getClassName(a.classId).localeCompare(getClassName(b.classId));
+      });
+      return list;
+    }
+
+    function formatScheduleTimeArabic(hhmm) {
+      const parts = String(hhmm || '').split(':');
+      const h = Number(parts[0]);
+      const m = Number(parts[1]);
+      if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
+      const names = ['', 'الواحدة', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
+      const h12 = h % 12 || 12;
+      if (m === 0) return names[h12];
+      if (m === 15) return names[h12] + ' والربع';
+      if (m === 30) return names[h12] + ' والنصف';
+      if (m === 45) return names[(h12 % 12) + 1] + ' إلا ربع';
+      return names[h12] + ' و' + m + ' دقيقة';
+    }
+
+    function formatScheduleTimeRange(entry) {
+      return `من الساعة ${formatScheduleTimeArabic(entry.startTime)} إلى الساعة ${formatScheduleTimeArabic(entry.endTime)}`;
+    }
+
+    async function persistScheduleList(list) {
+      await setDoc(doc(db, 'settings', 'general'), { schedule: list }, { merge: true });
+      appData.settings.schedule = list;
+    }
+
+    function renderSchedule(container) {
+      const all = sortScheduleList(getScheduleList());
+      const dayFilter = uiState.schedDayFilter || 'all';
+      const classFilter = uiState.schedClassFilter || '';
+      let list = all.slice();
+      if (dayFilter !== 'all') list = list.filter(x => x.day === dayFilter);
+      if (classFilter) list = list.filter(x => x.classId === classFilter);
+
+      const reportDate = uiState.schedReportDate || todayISO();
+      const reportDayKey = getScheduleDayKeyFromDate(reportDate);
+      const reportItems = all.filter(x => x.day === reportDayKey);
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">البرنامج الأسبوعي للحصص (${list.length})</div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="openScheduleModal()">+ إضافة البرنامج</button>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <div class="form-group">
+              <label class="form-label">اليوم</label>
+              <select class="form-control" onchange="uiState.schedDayFilter=this.value; renderCurrentPage()">
+                <option value="all" ${dayFilter === 'all' ? 'selected' : ''}>جميع الأيام</option>
+                ${SCHEDULE_DAYS.map(d => `<option value="${d.key}" ${dayFilter === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group grow">
+              <label class="form-label">الصف</label>
+              <select class="form-control" onchange="uiState.schedClassFilter=this.value; renderCurrentPage()">
+                ${buildClassOptions(classFilter, 'جميع الصفوف')}
+              </select>
+            </div>
+          </div>
+
+          ${buildScheduleTableHTML(list)}
+        </div>
+
+        <div class="card" style="margin-top:1rem;">
+          <div class="card-header">
+            <div class="card-title">تقرير المواد لهذا اليوم — ${escapeHtml(getScheduleDayLabel(reportDayKey))} (${reportItems.length})</div>
+            <div class="form-group" style="margin:0;min-width:170px;">
+              <input type="date" class="form-control" value="${escapeHtml(reportDate)}" onchange="setScheduleReportDate(this.value)" />
+            </div>
+          </div>
+          ${buildScheduleDailyReportHTML(reportItems, reportDate)}
+        </div>
+      `;
+    }
+
+    function buildScheduleTableHTML(list) {
+      if (list.length === 0) {
+        return `<div class="empty-state">لا توجد حصص في البرنامج. اضغط على زر «+ إضافة البرنامج» لإضافة أول حصة.</div>`;
+      }
+      return `
+        <div class="table-responsive mobile-cards">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>اليوم</th>
+                <th>الوقت</th>
+                <th>الصف والشعبة</th>
+                <th>المادة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((e, idx) => {
+                const sub = getSubjectById(e.subjectId);
+                return `
+                  <tr>
+                    <td class="cell-index">${idx + 1}</td>
+                    <td data-label="اليوم"><span class="badge badge-primary">${escapeHtml(getScheduleDayLabel(e.day))}</span></td>
+                    <td data-label="الوقت">
+                      <div style="font-weight:700;">${escapeHtml(formatScheduleTimeRange(e))}</div>
+                      <div style="font-size:0.8rem;color:var(--text-muted);" dir="ltr">${escapeHtml(e.startTime)} - ${escapeHtml(e.endTime)}</div>
+                    </td>
+                    <td data-label="الصف والشعبة">
+                      <strong>${escapeHtml(getClassName(e.classId))}</strong>
+                      ${e.sectionId ? `<span style="color:var(--text-muted);"> - شعبة ${escapeHtml(getSectionName(e.classId, e.sectionId))}</span>` : ''}
+                    </td>
+                    <td data-label="المادة"><strong>${sub ? escapeHtml(sub.name) : '—'}</strong></td>
+                    <td data-label="إجراءات" class="cell-full">
+                      <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                        <button class="btn btn-sm btn-outline" onclick="openScheduleModal('${e.id}')">تعديل</button>
+                        <button class="btn btn-sm btn-soft-danger" onclick="deleteSchedule('${e.id}')">حذف</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function buildScheduleDailyReportHTML(reportItems, dateKey) {
+      if (reportItems.length === 0) {
+        return `<div class="empty-state">لا توجد حصص في هذا اليوم. أضف حصصًا من زر «+ إضافة البرنامج» لتظهر هنا.</div>`;
+      }
+      const dayData = getAttendanceDayData(dateKey);
+      const blocks = reportItems.map(e => {
+        const sub = getSubjectById(e.subjectId);
+        const students = appData.students.filter(st =>
+          st.classId === e.classId &&
+          (!e.sectionId || st.sectionId === e.sectionId) &&
+          isStudentEnrolledInSubject(st, e.subjectId)
+        );
+        const attMap = (dayData.bySubject && dayData.bySubject[e.subjectId]) || {};
+        let presentCount = 0;
+        let absentCount = 0;
+        let unrecordedCount = 0;
+        students.forEach(st => {
+          const val = attMap[st.id];
+          if (val === 'present') presentCount++;
+          else if (val === 'absent' || val === 'late' || val === 'excused') absentCount++;
+          else unrecordedCount++;
+        });
+
+        return `
+          <div class="card" style="margin-bottom:0.85rem;box-shadow:none;border:1px solid var(--border);">
+            <div class="card-header" style="padding:0.75rem 1rem;flex-wrap:wrap;gap:0.5rem;">
+              <div>
+                <div style="font-weight:800;">${sub ? escapeHtml(sub.name) : '—'} — ${escapeHtml(getClassName(e.classId))}${e.sectionId ? ' / شعبة ' + escapeHtml(getSectionName(e.classId, e.sectionId)) : ''}</div>
+                <div style="font-size:0.85rem;color:var(--secondary);margin-top:2px;">${escapeHtml(formatScheduleTimeRange(e))} <span dir="ltr">(${escapeHtml(e.startTime)} - ${escapeHtml(e.endTime)})</span></div>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                <span class="badge badge-success">✓ حاضر: ${presentCount}</span>
+                <span class="badge badge-danger">✗ غائب: ${absentCount}</span>
+                <span class="badge badge-neutral">غير مسجل: ${unrecordedCount}</span>
+                <button class="btn btn-sm btn-soft-primary" onclick="openAttendanceForSchedule('${e.id}')">فتح الحضور</button>
+              </div>
+            </div>
+            <div style="padding:0 1rem 0.85rem;">
+              ${students.length === 0
+                ? `<div class="empty-state" style="padding:0.75rem;">لا يوجد طلاب مسجلون في هذه المادة ضمن هذا الصف/الشعبة.</div>`
+                : `<div class="table-responsive"><table>
+                    <thead><tr><th>#</th><th>اسم الطالب</th><th>الحالة المحفوظة (${escapeHtml(dateKey)})</th></tr></thead>
+                    <tbody>
+                      ${students.map((st, i) => {
+                        const val = attMap[st.id];
+                        const isPresent = val === 'present';
+                        const badge = isPresent
+                          ? '<span class="badge badge-success">✓ حاضر</span>'
+                          : (val ? `<span class="badge badge-danger">✗ ${escapeHtml(getAttendanceLabel(val))}</span>` : '<span class="badge badge-neutral">— غير مسجل</span>');
+                        return `<tr><td class="cell-index">${i + 1}</td><td data-label="اسم الطالب"><strong>${escapeHtml(st.name)}</strong> <span class="badge badge-neutral">${escapeHtml(st.code || '—')}</span></td><td data-label="الحالة">${badge}</td></tr>`;
+                      }).join('')}
+                    </tbody>
+                  </table></div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="padding:0 0 0.25rem;">${blocks}</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);padding:0 1rem 0.85rem;">تظهر إشارة ✓ للطالب الذي حُفظ حضوره في مادة الحصة بتاريخ ${escapeHtml(dateKey)}. يمكنك فتح الحضور من زر «فتح الحضور» ثم حفظ الحضور ليظهر هنا.</div>
+      `;
+    }
+
+    function setScheduleReportDate(value) {
+      uiState.schedReportDate = value || todayISO();
+      renderCurrentPage();
+    }
+
+    function openScheduleModal(entryId = null) {
+      if (appData.classes.length === 0 || appData.subjects.length === 0) {
+        showToast('يرجى إضافة الصفوف والمواد الدراسية أولاً قبل إضافة البرنامج', 'warning');
+        return;
+      }
+      const entry = entryId ? getScheduleList().find(x => x.id === entryId) : null;
+      const defaultDay = entry ? entry.day : (uiState.schedDayFilter && uiState.schedDayFilter !== 'all' ? uiState.schedDayFilter : getScheduleDayKeyFromDate(todayISO()));
+      const defaultClassId = entry ? entry.classId : (uiState.schedClassFilter || appData.classes[0]?.id || '');
+      const classSubs = getSubjectsByClass(defaultClassId);
+      const defaultSubId = entry ? entry.subjectId : (classSubs[0]?.id || '');
+      const defaultSectionId = entry ? entry.sectionId : '';
+
+      openModal(
+        entry ? 'تعديل حصة في البرنامج' : 'إضافة البرنامج',
+        `
+          <form id="schedule-form" onsubmit="saveSchedule(event, '${entryId || ''}')">
+            <div class="grid-2" style="gap:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">اليوم *</label>
+                <select id="sch-day" class="form-control" required>
+                  ${SCHEDULE_DAYS.map(d => `<option value="${d.key}" ${defaultDay === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الصف *</label>
+                <select id="sch-class" class="form-control" required onchange="onScheduleModalClassChange(this.value)">
+                  ${buildClassOptions(defaultClassId, 'اختر الصف')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:0.75rem;margin-top:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">الشعبة</label>
+                <select id="sch-section" class="form-control">
+                  ${buildSectionOptions(defaultClassId, defaultSectionId, 'بدون شعبة')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">المادة *</label>
+                <select id="sch-subject" class="form-control" required>
+                  ${classSubs.length === 0 ? '<option value="">لا توجد مواد لهذا الصف</option>' : buildSubjectOptionsList(classSubs, defaultSubId, '', false)}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:0.75rem;margin-top:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">من الساعة *</label>
+                <input type="time" id="sch-start" class="form-control" required value="${entry ? escapeHtml(entry.startTime) : '13:30'}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">إلى الساعة *</label>
+                <input type="time" id="sch-end" class="form-control" required value="${entry ? escapeHtml(entry.endTime) : '15:15'}" />
+              </div>
+            </div>
+          </form>
+        `,
+        `
+          <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+          <button class="btn btn-primary" id="sch-save-btn" onclick="document.getElementById('schedule-form').requestSubmit()">حفظ الحصة</button>
+        `,
+        true
+      );
+    }
+
+    function onScheduleModalClassChange(classId) {
+      const secSel = document.getElementById('sch-section');
+      if (secSel) secSel.innerHTML = buildSectionOptions(classId, '', 'بدون شعبة');
+      const subSel = document.getElementById('sch-subject');
+      if (subSel) {
+        const subs = getSubjectsByClass(classId);
+        subSel.innerHTML = subs.length === 0
+          ? '<option value="">لا توجد مواد لهذا الصف</option>'
+          : buildSubjectOptionsList(subs, subs[0].id, '', false);
+      }
+    }
+
+    async function saveSchedule(e, entryId) {
+      e.preventDefault();
+      if (pendingModalSubmit) return;
+      const day = document.getElementById('sch-day').value;
+      const classId = document.getElementById('sch-class').value;
+      const sectionId = document.getElementById('sch-section').value;
+      const subjectId = document.getElementById('sch-subject').value;
+      const startTime = document.getElementById('sch-start').value;
+      const endTime = document.getElementById('sch-end').value;
+
+      if (!day || !classId || !subjectId || !startTime || !endTime) {
+        showToast('يرجى اختيار اليوم والصف والمادة والوقت', 'warning');
+        return;
+      }
+      if (endTime <= startTime) {
+        showToast('وقت النهاية يجب أن يكون بعد وقت البداية', 'warning');
+        return;
+      }
+
+      const payload = { day, classId, sectionId, subjectId, startTime, endTime };
+      const list = getScheduleList().slice();
+      if (entryId) {
+        const idx = list.findIndex(x => x.id === entryId);
+        if (idx >= 0) list[idx] = { ...list[idx], ...payload };
+        else list.push({ id: entryId, ...payload });
+      } else {
+        list.push({ id: uid('sch'), ...payload });
+      }
+
+      const btn = document.getElementById('sch-save-btn');
+      pendingModalSubmit = true;
+      if (btn) btn.disabled = true;
+      try {
+        await persistScheduleList(list);
+        closeModal();
+        showToast(entryId ? 'تم تحديث الحصة في البرنامج' : 'تمت إضافة الحصة إلى البرنامج');
+        renderCurrentPage();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      } finally {
+        pendingModalSubmit = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deleteSchedule(entryId) {
+      if (!confirm('هل أنت متأكد من حذف هذه الحصة من البرنامج؟')) return;
+      try {
+        const list = getScheduleList().filter(x => x.id !== entryId);
+        await persistScheduleList(list);
+        showToast('تم حذف الحصة من البرنامج', 'warning');
+        renderCurrentPage();
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
+    }
+
+    function openAttendanceForSchedule(entryId) {
+      const e = getScheduleList().find(x => x.id === entryId);
+      if (!e) return;
+      if (attDraftState.dirty && !confirm('لديك تعديلات حضور غير محفوظة. هل تريد الانتقال بدون حفظ؟')) return;
+      uiState.attDate = uiState.schedReportDate || todayISO();
+      uiState.attClassId = e.classId;
+      uiState.attSectionId = e.sectionId || '';
+      uiState.attSubjectId = e.subjectId;
+      attDraftState.key = '';
+      attDraftState.hiddenMap = {};
+      attDraftState.dirty = false;
+      navigate('attendance');
     }
 
     function getFilteredStudents(search, classId, sectionId) {
@@ -10266,6 +10675,12 @@
       exportStudyPlanCSV,
       openStudyPlanModal,
       renderStudyPlanTableOnly,
+      openScheduleModal,
+      onScheduleModalClassChange,
+      saveSchedule,
+      deleteSchedule,
+      setScheduleReportDate,
+      openAttendanceForSchedule,
       updateStudyPlanStatus,
       deleteStudyPlan,
       onStudyPlanClassChange,
