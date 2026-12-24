@@ -2796,6 +2796,8 @@
       schedDayFilter: 'all',
       schedClassFilter: '',
       schedReportDate: todayISO(),
+      schedSecClass: '',
+      schedSecSection: undefined,
       studentSearch: '',
       studentClassId: '',
       studentSectionId: '',
@@ -5828,22 +5830,8 @@
       return list;
     }
 
-    function formatScheduleTimeArabic(hhmm) {
-      const parts = String(hhmm || '').split(':');
-      const h = Number(parts[0]);
-      const m = Number(parts[1]);
-      if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
-      const names = ['', 'الواحدة', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
-      const h12 = h % 12 || 12;
-      if (m === 0) return names[h12];
-      if (m === 15) return names[h12] + ' والربع';
-      if (m === 30) return names[h12] + ' والنصف';
-      if (m === 45) return names[(h12 % 12) + 1] + ' إلا ربع';
-      return names[h12] + ' و' + m + ' دقيقة';
-    }
-
     function formatScheduleTimeRange(entry) {
-      return `من الساعة ${formatScheduleTimeArabic(entry.startTime)} إلى الساعة ${formatScheduleTimeArabic(entry.endTime)}`;
+      return `${entry.startTime} - ${entry.endTime}`;
     }
 
     async function persistScheduleList(list) {
@@ -5862,6 +5850,14 @@
       const reportDate = uiState.schedReportDate || todayISO();
       const reportDayKey = getScheduleDayKeyFromDate(reportDate);
       const reportItems = all.filter(x => x.day === reportDayKey);
+
+      const secClassId = uiState.schedSecClass || (appData.classes[0] ? appData.classes[0].id : '');
+      const secClass = appData.classes.find(c => c.id === secClassId) || null;
+      const secSections = (secClass && Array.isArray(secClass.sections)) ? secClass.sections : [];
+      const secSectionId = uiState.schedSecSection === undefined
+        ? (secSections.length ? secSections[0].id : '')
+        : uiState.schedSecSection;
+      const secList = all.filter(x => x.classId === secClassId && (!secSectionId || x.sectionId === secSectionId));
 
       container.innerHTML = `
         <div class="card">
@@ -5893,12 +5889,76 @@
 
         <div class="card" style="margin-top:1rem;">
           <div class="card-header">
+            <div class="card-title">البرنامج لكل شعبة على حدة (${secList.length})</div>
+          </div>
+          <div class="filters-bar">
+            <div class="form-group grow">
+              <label class="form-label">الصف</label>
+              <select class="form-control" onchange="uiState.schedSecClass=this.value; uiState.schedSecSection=undefined; renderCurrentPage()">
+                ${buildClassOptions(secClassId, 'اختر الصف')}
+              </select>
+            </div>
+            <div class="form-group grow">
+              <label class="form-label">الشعبة</label>
+              <select class="form-control" onchange="uiState.schedSecSection=this.value; renderCurrentPage()">
+                ${secSections.length > 0 ? buildSectionOptions(secClassId, secSectionId, 'كل الشعب') : '<option value="">بدون شعبة</option>'}
+              </select>
+            </div>
+          </div>
+          ${buildScheduleSectionTableHTML(secList, secSectionId)}
+        </div>
+
+        <div class="card" style="margin-top:1rem;">
+          <div class="card-header">
             <div class="card-title">تقرير المواد لهذا اليوم — ${escapeHtml(getScheduleDayLabel(reportDayKey))} (${reportItems.length})</div>
             <div class="form-group" style="margin:0;min-width:170px;">
               <input type="date" class="form-control" value="${escapeHtml(reportDate)}" onchange="setScheduleReportDate(this.value)" />
             </div>
           </div>
-          ${buildScheduleDailyReportHTML(reportItems, reportDate)}
+          <div style="padding:0 1rem 0.85rem;">
+            <details style="border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.85rem;background:var(--surface);">
+              <summary style="cursor:pointer;font-weight:800;">اضغط هنا لعرض تقرير المواد لهذا اليوم (${reportItems.length})</summary>
+              <div style="margin-top:0.75rem;">
+                ${buildScheduleDailyReportHTML(reportItems, reportDate)}
+              </div>
+            </details>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildScheduleSectionTableHTML(list, sectionId) {
+      if (list.length === 0) {
+        return `<div class="empty-state">لا توجد حصص مسجلة لهذه الشعبة. أضف الحصص من زر «+ إضافة البرنامج» واختر الصف والشعبة.</div>`;
+      }
+      return `
+        <div class="table-responsive mobile-cards">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>اليوم</th>
+                <th>الشعبة</th>
+                <th>الوقت</th>
+                <th>المادة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((e, idx) => {
+                const sub = getSubjectById(e.subjectId);
+                const secLabel = e.sectionId ? getSectionName(e.classId, e.sectionId) : 'بدون شعبة';
+                return `
+                  <tr>
+                    <td class="cell-index">${idx + 1}</td>
+                    <td data-label="اليوم"><span class="badge badge-primary">${escapeHtml(getScheduleDayLabel(e.day))}</span></td>
+                    <td data-label="الشعبة">${escapeHtml(secLabel)}</td>
+                    <td data-label="الوقت"><strong dir="ltr">${escapeHtml(formatScheduleTimeRange(e))}</strong></td>
+                    <td data-label="المادة"><strong>${sub ? escapeHtml(sub.name) : '—'}</strong></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
         </div>
       `;
     }
@@ -5928,8 +5988,7 @@
                     <td class="cell-index">${idx + 1}</td>
                     <td data-label="اليوم"><span class="badge badge-primary">${escapeHtml(getScheduleDayLabel(e.day))}</span></td>
                     <td data-label="الوقت">
-                      <div style="font-weight:700;">${escapeHtml(formatScheduleTimeRange(e))}</div>
-                      <div style="font-size:0.8rem;color:var(--text-muted);" dir="ltr">${escapeHtml(e.startTime)} - ${escapeHtml(e.endTime)}</div>
+                      <div style="font-weight:700;" dir="ltr">${escapeHtml(formatScheduleTimeRange(e))}</div>
                     </td>
                     <td data-label="الصف والشعبة">
                       <strong>${escapeHtml(getClassName(e.classId))}</strong>
@@ -5974,21 +6033,25 @@
           else unrecordedCount++;
         });
 
+        const taken = students.length > 0 && unrecordedCount === 0;
+        const takenBadge = taken
+          ? '<span class="badge badge-success">تم أخذ الحضور</span>'
+          : '<span class="badge badge-warning">لم يتم أخذ الحضور</span>';
+        const secPart = e.sectionId ? ' / شعبة ' + escapeHtml(getSectionName(e.classId, e.sectionId)) : '';
+
         return `
-          <div class="card" style="margin-bottom:0.85rem;box-shadow:none;border:1px solid var(--border);">
-            <div class="card-header" style="padding:0.75rem 1rem;flex-wrap:wrap;gap:0.5rem;">
-              <div>
-                <div style="font-weight:800;">${sub ? escapeHtml(sub.name) : '—'} — ${escapeHtml(getClassName(e.classId))}${e.sectionId ? ' / شعبة ' + escapeHtml(getSectionName(e.classId, e.sectionId)) : ''}</div>
-                <div style="font-size:0.85rem;color:var(--secondary);margin-top:2px;">${escapeHtml(formatScheduleTimeRange(e))} <span dir="ltr">(${escapeHtml(e.startTime)} - ${escapeHtml(e.endTime)})</span></div>
-              </div>
-              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+          <details style="margin-bottom:0.75rem;border:1px solid var(--border);border-radius:10px;background:var(--surface);">
+            <summary style="cursor:pointer;padding:0.7rem 0.9rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;">
+              <span style="font-weight:800;">${sub ? escapeHtml(sub.name) : '—'} — ${escapeHtml(getClassName(e.classId))}${secPart}</span>
+              <span style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                <strong dir="ltr">${escapeHtml(formatScheduleTimeRange(e))}</strong>
                 <span class="badge badge-success">✓ حاضر: ${presentCount}</span>
                 <span class="badge badge-danger">✗ غائب: ${absentCount}</span>
                 <span class="badge badge-neutral">غير مسجل: ${unrecordedCount}</span>
-                <button class="btn btn-sm btn-soft-primary" onclick="openAttendanceForSchedule('${e.id}')">فتح الحضور</button>
-              </div>
-            </div>
-            <div style="padding:0 1rem 0.85rem;">
+                ${takenBadge}
+              </span>
+            </summary>
+            <div style="padding:0 0.9rem 0.85rem;">
               ${students.length === 0
                 ? `<div class="empty-state" style="padding:0.75rem;">لا يوجد طلاب مسجلون في هذه المادة ضمن هذا الصف/الشعبة.</div>`
                 : `<div class="table-responsive"><table>
@@ -6004,14 +6067,18 @@
                       }).join('')}
                     </tbody>
                   </table></div>`}
+              <div style="margin-top:0.6rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;">
+                <span style="font-weight:800;">${takenBadge}</span>
+                <button class="btn btn-sm btn-soft-primary" onclick="openAttendanceForSchedule('${e.id}')">فتح الحضور</button>
+              </div>
             </div>
-          </div>
+          </details>
         `;
       }).join('');
 
       return `
-        <div style="padding:0 0 0.25rem;">${blocks}</div>
-        <div style="font-size:0.82rem;color:var(--text-muted);padding:0 1rem 0.85rem;">تظهر إشارة ✓ للطالب الذي حُفظ حضوره في مادة الحصة بتاريخ ${escapeHtml(dateKey)}. يمكنك فتح الحضور من زر «فتح الحضور» ثم حفظ الحضور ليظهر هنا.</div>
+        <div>${blocks}</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);padding-top:0.5rem;">تظهر إشارة ✓ للطالب الذي حُفظ حضوره في مادة الحصة بتاريخ ${escapeHtml(dateKey)}. «تم أخذ الحضور» تظهر عندما تكون حالة كل طلاب الشعبة محفوظة، وغير ذلك تظهر «لم يتم أخذ الحضور».</div>
       `;
     }
 
