@@ -5898,9 +5898,10 @@
           </div>
         </div>
 
-        <div class="card" style="margin-top:1rem;">
+        <div class="card" id="sched-section-card" style="margin-top:1rem;">
           <div class="card-header">
             <div class="card-title">البرنامج لكل شعبة على حدة (${secList.length})</div>
+            ${secList.length > 0 ? '<div style="font-size:0.8rem;color:var(--text-muted);">اضغط مطولاً على الجدول لحفظه كصورة أو مشاركته</div>' : ''}
           </div>
           <div class="filters-bar">
             <div class="form-group grow">
@@ -5936,6 +5937,125 @@
           </div>
         </div>
       `;
+
+      const secCard = document.getElementById('sched-section-card');
+      if (secCard && secList.length > 0) bindSectionScheduleLongPress(secCard);
+    }
+
+    function getScheduleSectionExportPayload() {
+      const all = sortScheduleList(getScheduleList());
+      const secClassId = uiState.schedSecClass || (appData.classes[0] ? appData.classes[0].id : '');
+      const secClass = appData.classes.find(c => c.id === secClassId) || null;
+      const secSections = (secClass && Array.isArray(secClass.sections)) ? secClass.sections : [];
+      const secSectionId = uiState.schedSecSection === undefined
+        ? (secSections.length ? secSections[0].id : '')
+        : uiState.schedSecSection;
+      const secList = all.filter(x => x.classId === secClassId && (!secSectionId || x.sectionId === secSectionId));
+      const secLabel = secSectionId ? getSectionName(secClassId, secSectionId) : '';
+      const title = [getClassName(secClassId), secLabel].filter(x => x && x !== '—').join(' ');
+      return {
+        title,
+        filename: `برنامج_${title || 'الشعبة'}.png`,
+        html: buildScheduleSectionTableHTML(secList, secClassId, secSectionId)
+      };
+    }
+
+    function bindSectionScheduleLongPress(el) {
+      if (!el) return;
+      el.style.webkitUserSelect = 'none';
+      el.style.userSelect = 'none';
+      let timer = null;
+      let startX = 0;
+      let startY = 0;
+      let suppressClick = false;
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      const ignoreTarget = (t) => !!(t && t.closest && t.closest('select, option, input, textarea, a, summary'));
+      el.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        if (ignoreTarget(ev.target)) return;
+        suppressClick = false;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        cancel();
+        timer = setTimeout(() => {
+          timer = null;
+          suppressClick = true;
+          try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+          openSectionScheduleActions();
+        }, 550);
+      });
+      el.addEventListener('pointermove', (ev) => {
+        if (timer && (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10)) cancel();
+      });
+      el.addEventListener('pointerup', cancel);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('pointerleave', cancel);
+      el.addEventListener('click', (ev) => {
+        if (suppressClick) { ev.preventDefault(); ev.stopPropagation(); suppressClick = false; }
+      }, true);
+      el.addEventListener('contextmenu', (ev) => {
+        if (ignoreTarget(ev.target)) return;
+        ev.preventDefault();
+        cancel();
+        openSectionScheduleActions();
+      });
+    }
+
+    function openSectionScheduleActions() {
+      openModal('البرنامج لكل شعبة', `
+        <div style="display:flex;flex-direction:column;gap:0.6rem;">
+          <button class="btn btn-primary" onclick="saveSectionScheduleImage()">حفظ كصورة</button>
+          <button class="btn btn-outline" style="border-color:#25D366;color:#128C7E;" onclick="shareSectionScheduleWhatsApp()">مشاركة عبر الواتساب</button>
+        </div>
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-top:0.75rem;text-align:center;">اختر حفظ الصورة في الملفات، أو مشاركتها عبر الواتساب</div>
+      `);
+    }
+
+    async function buildSectionScheduleImageBlob() {
+      const payload = getScheduleSectionExportPayload();
+      const canvas = await renderHtmlSheetToCanvas(payload.html);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+      if (!blob) throw new Error('فشل توليد الصورة');
+      return { blob, title: payload.title, filename: payload.filename };
+    }
+
+    async function saveSectionScheduleImage() {
+      closeModal();
+      showToast('جارٍ تجهيز صورة البرنامج...', 'warning');
+      try {
+        const { blob, filename } = await buildSectionScheduleImageBlob();
+        saveBlobAsFile(blob, filename);
+        showToast('تم حفظ صورة البرنامج بنجاح');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر حفظ الصورة: ' + (err?.message || ''), 'error');
+      }
+    }
+
+    async function shareSectionScheduleWhatsApp() {
+      closeModal();
+      showToast('جارٍ تجهيز صورة البرنامج...', 'warning');
+      try {
+        const { blob, title, filename } = await buildSectionScheduleImageBlob();
+        const shared = await shareImageBlob(blob, filename, title);
+        if (shared) {
+          showToast('اختر واتساب لمشاركة الصورة');
+          return;
+        }
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof window.ClipboardItem === 'function') {
+          try {
+            await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+            copied = true;
+          } catch (e) { copied = false; }
+        }
+        if (!copied) saveBlobAsFile(blob, filename);
+        window.open('https://wa.me/', '_blank', 'noopener');
+        showToast(copied ? 'تم نسخ الصورة — الصقها في واتساب (Ctrl+V)' : 'تم حفظ الصورة — أرفقها في واتساب', 'warning');
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر تجهيز الصورة: ' + (err?.message || ''), 'error');
+      }
     }
 
     function buildScheduleSectionTableHTML(list, classId, sectionId) {
