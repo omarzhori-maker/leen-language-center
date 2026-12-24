@@ -5873,23 +5873,29 @@
             </div>
           </div>
 
-          <div class="filters-bar">
-            <div class="form-group">
-              <label class="form-label">اليوم</label>
-              <select class="form-control" onchange="uiState.schedDayFilter=this.value; renderCurrentPage()">
-                <option value="all" ${dayFilter === 'all' ? 'selected' : ''}>جميع الأيام</option>
-                ${SCHEDULE_DAYS.map(d => `<option value="${d.key}" ${dayFilter === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group grow">
-              <label class="form-label">الصف</label>
-              <select class="form-control" onchange="uiState.schedClassFilter=this.value; renderCurrentPage()">
-                ${buildClassOptions(classFilter, 'جميع الصفوف')}
-              </select>
-            </div>
+          <div style="padding:0 1rem 0.85rem;">
+            <details style="border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.85rem;background:var(--surface);">
+              <summary style="cursor:pointer;font-weight:800;">اضغط هنا لعرض البرنامج الأسبوعي للحصص (${list.length})</summary>
+              <div style="margin-top:0.75rem;">
+                <div class="filters-bar">
+                  <div class="form-group">
+                    <label class="form-label">اليوم</label>
+                    <select class="form-control" onchange="uiState.schedDayFilter=this.value; renderCurrentPage()">
+                      <option value="all" ${dayFilter === 'all' ? 'selected' : ''}>جميع الأيام</option>
+                      ${SCHEDULE_DAYS.map(d => `<option value="${d.key}" ${dayFilter === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group grow">
+                    <label class="form-label">الصف</label>
+                    <select class="form-control" onchange="uiState.schedClassFilter=this.value; renderCurrentPage()">
+                      ${buildClassOptions(classFilter, 'جميع الصفوف')}
+                    </select>
+                  </div>
+                </div>
+                ${buildScheduleTableHTML(list)}
+              </div>
+            </details>
           </div>
-
-          ${buildScheduleTableHTML(list)}
         </div>
 
         <div class="card" style="margin-top:1rem;">
@@ -5936,14 +5942,19 @@
       if (list.length === 0) {
         return `<div class="empty-state">لا توجد حصص مسجلة لهذه الشعبة. أضف الحصص من زر «+ إضافة البرنامج» واختر الصف والشعبة.</div>`;
       }
-      const slotMap = {};
-      list.forEach(e => {
-        const key = `${e.startTime}|${e.endTime}`;
-        if (!slotMap[key]) slotMap[key] = { start: e.startTime, end: e.endTime };
-      });
-      const slots = Object.values(slotMap).sort((a, b) => a.start.localeCompare(b.start));
       const ordinals = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة'];
       const days = SCHEDULE_DAYS.filter(d => list.some(e => e.day === d.key));
+      const daySlots = {};
+      let maxSlots = 0;
+      days.forEach(d => {
+        const map = {};
+        list.filter(e => e.day === d.key).forEach(e => {
+          const key = `${e.startTime}|${e.endTime}`;
+          if (!map[key]) map[key] = { start: e.startTime, end: e.endTime };
+        });
+        daySlots[d.key] = Object.values(map).sort((a, b) => a.start.localeCompare(b.start));
+        maxSlots = Math.max(maxSlots, daySlots[d.key].length);
+      });
       const secLabel = sectionId ? getSectionName(classId, sectionId) : '';
       const title = [getClassName(classId), secLabel].filter(x => x && x !== '—').join(' ');
 
@@ -5956,25 +5967,30 @@
           <table style="width:100%;border-collapse:collapse;table-layout:fixed;min-width:520px;">
             <thead>
               <tr>
-                <th colspan="${slots.length + 1}" style="border:1px solid #111;padding:0.6rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;font-size:1.1rem;">${escapeHtml(title)}</th>
+                <th colspan="${days.length + 1}" style="border:1px solid #111;padding:0.6rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;font-size:1.1rem;">${escapeHtml(title)}</th>
               </tr>
               <tr>
-                <th style="${dayCell}width:22%;"></th>
-                ${slots.map((s, i) => `
+                <th style="${dayCell}width:16%;"></th>
+                ${days.map(d => `
                   <th style="${headCell}">
-                    <div>الجلسة ${ordinals[i] || (i + 1)}</div>
-                    <div dir="ltr" style="font-size:0.85rem;">${escapeHtml(s.start)} - ${escapeHtml(s.end)}</div>
+                    ${daySlots[d.key].map(s => `<div dir="ltr" style="font-size:0.85rem;">${escapeHtml(s.start)} - ${escapeHtml(s.end)}</div>`).join('')}
                   </th>
                 `).join('')}
               </tr>
+              <tr>
+                <th style="${dayCell}"></th>
+                ${days.map(d => `<th style="${dayCell}">${escapeHtml(d.label)}</th>`).join('')}
+              </tr>
             </thead>
             <tbody>
-              ${days.map(d => `
+              ${Array.from({ length: maxSlots }).map((_, i) => `
                 <tr>
-                  <td style="${dayCell}">${escapeHtml(d.label)}</td>
-                  ${slots.map(s => {
+                  <td style="${dayCell}">${escapeHtml(ordinals[i] || String(i + 1))}</td>
+                  ${days.map(d => {
+                    const slot = daySlots[d.key][i];
+                    if (!slot) return `<td style="${cellStyle}color:#94a3b8;">—</td>`;
                     const names = list
-                      .filter(e => e.day === d.key && e.startTime === s.start && e.endTime === s.end)
+                      .filter(e => e.day === d.key && e.startTime === slot.start && e.endTime === slot.end)
                       .map(e => { const sub = getSubjectById(e.subjectId); return sub ? sub.name : ''; })
                       .filter(Boolean);
                     return `<td style="${cellStyle}${names.length ? '' : 'color:#94a3b8;'}">${names.length ? names.map(escapeHtml).join('<br>') : '—'}</td>`;
