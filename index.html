@@ -5957,46 +5957,50 @@
       });
       const secLabel = sectionId ? getSectionName(classId, sectionId) : '';
       const title = [getClassName(classId), secLabel].filter(x => x && x !== '—').join(' ');
+      const cols = Math.max(maxSlots, 1);
 
-      const cellStyle = 'border:1px solid #111;padding:0.55rem 0.4rem;text-align:center;font-weight:700;color:#111;background:#ffffff;';
-      const headCell = 'border:1px solid #111;padding:0.5rem 0.4rem;text-align:center;background:#fbbf24;color:#111;font-weight:800;';
-      const dayCell = 'border:1px solid #111;padding:0.55rem 0.4rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;';
+      const border = '1px solid #9fc4bb';
+      const titleCell = `border:${border};padding:0.6rem;text-align:center;background:var(--topbar-bg);color:#ffffff;font-weight:800;font-size:1.1rem;`;
+      const headCell = `border:${border};padding:0.5rem 0.35rem;text-align:center;background:var(--accent-gold);color:#111;font-weight:800;line-height:1.35;`;
+      const dayCell = `border:${border};padding:0.5rem 0.35rem;text-align:center;background:var(--primary);color:#ffffff;font-weight:800;vertical-align:middle;`;
+      const cellStyle = `border:${border};padding:0.55rem 0.4rem;text-align:center;font-weight:700;color:#111;background:#ffffff;`;
+      const emptyCell = `border:${border};padding:0.5rem 0.35rem;background:#f8fafc;`;
 
       return `
         <div style="padding:0 1rem 1rem;overflow-x:auto;">
           <table style="width:100%;border-collapse:collapse;table-layout:fixed;min-width:520px;">
             <thead>
               <tr>
-                <th colspan="${days.length + 1}" style="border:1px solid #111;padding:0.6rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;font-size:1.1rem;">${escapeHtml(title)}</th>
-              </tr>
-              <tr>
-                <th style="${dayCell}width:16%;"></th>
-                ${days.map(d => `
-                  <th style="${headCell}">
-                    ${daySlots[d.key].map(s => `<div dir="ltr" style="font-size:0.85rem;">${escapeHtml(s.start)} - ${escapeHtml(s.end)}</div>`).join('')}
-                  </th>
-                `).join('')}
-              </tr>
-              <tr>
-                <th style="${dayCell}"></th>
-                ${days.map(d => `<th style="${dayCell}">${escapeHtml(d.label)}</th>`).join('')}
+                <th colspan="${cols + 1}" style="${titleCell}">${escapeHtml(title)}</th>
               </tr>
             </thead>
             <tbody>
-              ${Array.from({ length: maxSlots }).map((_, i) => `
-                <tr>
-                  <td style="${dayCell}">${escapeHtml(ordinals[i] || String(i + 1))}</td>
-                  ${days.map(d => {
-                    const slot = daySlots[d.key][i];
-                    if (!slot) return `<td style="${cellStyle}color:#94a3b8;">—</td>`;
-                    const names = list
-                      .filter(e => e.day === d.key && e.startTime === slot.start && e.endTime === slot.end)
-                      .map(e => { const sub = getSubjectById(e.subjectId); return sub ? sub.name : ''; })
-                      .filter(Boolean);
-                    return `<td style="${cellStyle}${names.length ? '' : 'color:#94a3b8;'}">${names.length ? names.map(escapeHtml).join('<br>') : '—'}</td>`;
-                  }).join('')}
-                </tr>
-              `).join('')}
+              ${days.map(d => {
+                const slots = daySlots[d.key];
+                let goldRow = '';
+                let subjRow = '';
+                for (let i = 0; i < cols; i++) {
+                  const slot = slots[i];
+                  if (!slot) {
+                    goldRow += `<td style="${emptyCell}"></td>`;
+                    subjRow += `<td style="${emptyCell}"></td>`;
+                    continue;
+                  }
+                  const names = list
+                    .filter(e => e.day === d.key && e.startTime === slot.start && e.endTime === slot.end)
+                    .map(e => { const sub = getSubjectById(e.subjectId); return sub ? sub.name : ''; })
+                    .filter(Boolean);
+                  goldRow += `<th style="${headCell}"><div>الجلسة ${escapeHtml(ordinals[i] || String(i + 1))}</div><div dir="ltr" style="font-size:0.85rem;">${escapeHtml(slot.start)} - ${escapeHtml(slot.end)}</div></th>`;
+                  subjRow += `<td style="${cellStyle}">${names.length ? names.map(escapeHtml).join('<br>') : '—'}</td>`;
+                }
+                return `
+                  <tr>
+                    <td rowspan="2" style="${dayCell}width:14%;">${escapeHtml(d.label)}</td>
+                    ${goldRow}
+                  </tr>
+                  <tr>${subjRow}</tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
