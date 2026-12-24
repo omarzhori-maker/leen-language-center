@@ -1,4 +1,4 @@
-const CACHE = 'leen-pwa-v4';
+const CACHE = 'leen-pwa-v5';
 const SHELL = [
   './',
   './index.html',

@@ -2640,18 +2640,22 @@
         : [];
 
       const studyPlans = Array.isArray(raw.studyPlans)
-        ? raw.studyPlans.map(p => ({
-            id: p.id || uid('pln'),
-            classId: p.classId ? String(p.classId) : '',
-            subjectId: p.subjectId ? String(p.subjectId) : '',
-            weekLabel: p.weekLabel ? String(p.weekLabel) : '',
-            dateFrom: p.dateFrom ? String(p.dateFrom) : todayISO(),
-            dateTo: p.dateTo ? String(p.dateTo) : todayISO(),
-            topic: String(p.topic || '').trim() || 'موضوع دراسي',
-            sessionsCount: Math.max(0, Number(p.sessionsCount) || 0),
-            status: ['pending', 'in_progress', 'completed'].includes(p.status) ? p.status : 'pending',
-            notes: p.notes ? String(p.notes) : ''
-          }))
+        ? raw.studyPlans.map(p => {
+            const dateFrom = p.dateFrom ? String(p.dateFrom) : todayISO();
+            const dateTo = p.dateTo ? String(p.dateTo) : todayISO();
+            return {
+              id: p.id || uid('pln'),
+              classId: p.classId ? String(p.classId) : '',
+              subjectId: p.subjectId ? String(p.subjectId) : '',
+              weekLabel: p.weekLabel ? String(p.weekLabel) : '',
+              dateFrom,
+              dateTo,
+              topic: String(p.topic || '').trim() || 'موضوع دراسي',
+              sessionsCount: Math.max(0, Number(p.sessionsCount) || 0),
+              status: getAutoPlanStatus({ dateFrom, dateTo }),
+              notes: p.notes ? String(p.notes) : ''
+            };
+          })
         : [];
 
       const students = Array.isArray(raw.students)
@@ -3935,6 +3939,21 @@
       return sub.exams;
     }
 
+    function getAutoPlanStatus(plan) {
+      const today = todayISO();
+      const from = plan && plan.dateFrom ? String(plan.dateFrom) : '';
+      const to = plan && plan.dateTo ? String(plan.dateTo) : '';
+      if (from && to && today > to) return 'completed';
+      if (from && to && today >= from && today <= to) return 'in_progress';
+      return 'pending';
+    }
+
+    function buildPlanStatusBadge(status) {
+      if (status === 'completed') return '<span class="badge badge-success">مكتمل</span>';
+      if (status === 'in_progress') return '<span class="badge badge-warning">قيد التنفيذ</span>';
+      return '<span class="badge badge-neutral">لم يبدأ</span>';
+    }
+
     function getPlanStatusLabel(status) {
       switch (status) {
         case 'completed': return 'مكتمل';
@@ -4889,13 +4908,7 @@
                           </td>
                           <td data-label="الموضوع"><strong>${escapeHtml(p.topic)}</strong></td>
                           <td data-label="عدد الحصص"><span class="badge badge-info">${Number(p.sessionsCount) || 0} حصص</span></td>
-                          <td data-label="الحالة">
-                            <select class="status-select st-${p.status}" onchange="updateStudyPlanStatus('${p.id}', this.value)">
-                              <option value="pending" ${p.status==='pending'?'selected':''}>لم يبدأ</option>
-                              <option value="in_progress" ${p.status==='in_progress'?'selected':''}>قيد التنفيذ</option>
-                              <option value="completed" ${p.status==='completed'?'selected':''}>مكتمل</option>
-                            </select>
-                          </td>
+                          <td data-label="الحالة">${buildPlanStatusBadge(p.status)}</td>
                           <td data-label="الملاحظات" style="font-size:0.84rem;color:var(--secondary);max-width:240px;">${escapeHtml(p.notes || '—')}</td>
                         </tr>
                       `;
@@ -5568,13 +5581,7 @@
                     </td>
                     <td data-label="الموضوع"><strong>${escapeHtml(p.topic)}</strong></td>
                     <td data-label="عدد الحصص"><span class="badge badge-info">${Number(p.sessionsCount) || 0} حصص</span></td>
-                    <td data-label="الحالة">
-                      <select class="status-select st-${p.status}" onchange="updateStudyPlanStatus('${p.id}', this.value)">
-                        <option value="pending" ${p.status==='pending'?'selected':''}>لم يبدأ</option>
-                        <option value="in_progress" ${p.status==='in_progress'?'selected':''}>قيد التنفيذ</option>
-                        <option value="completed" ${p.status==='completed'?'selected':''}>مكتمل</option>
-                      </select>
-                    </td>
+                    <td data-label="الحالة">${buildPlanStatusBadge(p.status)}</td>
                     <td data-label="الملاحظات" style="font-size:0.85rem;color:var(--secondary);max-width:250px;">${escapeHtml(p.notes || '—')}</td>
                     <td data-label="إجراءات" class="cell-full">
                       <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
@@ -5661,11 +5668,9 @@
               </div>
               <div class="form-group">
                 <label class="form-label">حالة التنفيذ</label>
-                <select id="sp-status" class="form-control">
-                  <option value="pending" ${(!plan || plan.status==='pending')?'selected':''}>لم يبدأ</option>
-                  <option value="in_progress" ${plan && plan.status==='in_progress'?'selected':''}>قيد التنفيذ</option>
-                  <option value="completed" ${plan && plan.status==='completed'?'selected':''}>مكتمل</option>
-                </select>
+                <div class="form-control" style="background:var(--bg);height:auto;min-height:42px;display:flex;align-items:center;font-weight:700;">
+                  تُحسب تلقائيًا: مكتمل بعد انتهاء الأسبوع، قيد التنفيذ خلال الأسبوع الحالي، لم يبدأ قبل بدايته
+                </div>
               </div>
             </div>
 
@@ -5694,7 +5699,7 @@
       const weekLabel = document.getElementById('sp-week-label').value.trim();
       const topic = document.getElementById('sp-topic').value.trim();
       const sessionsCount = Math.max(1, Number(document.getElementById('sp-sessions').value) || 1);
-      const status = document.getElementById('sp-status').value;
+      const status = getAutoPlanStatus({ dateFrom, dateTo });
       const notes = document.getElementById('sp-notes').value.trim();
 
       if (!classId || !subjectId || !topic) {
@@ -5905,7 +5910,7 @@
               </select>
             </div>
           </div>
-          ${buildScheduleSectionTableHTML(secList, secSectionId)}
+          ${buildScheduleSectionTableHTML(secList, secClassId, secSectionId)}
         </div>
 
         <div class="card" style="margin-top:1rem;">
@@ -5927,36 +5932,55 @@
       `;
     }
 
-    function buildScheduleSectionTableHTML(list, sectionId) {
+    function buildScheduleSectionTableHTML(list, classId, sectionId) {
       if (list.length === 0) {
         return `<div class="empty-state">لا توجد حصص مسجلة لهذه الشعبة. أضف الحصص من زر «+ إضافة البرنامج» واختر الصف والشعبة.</div>`;
       }
+      const slotMap = {};
+      list.forEach(e => {
+        const key = `${e.startTime}|${e.endTime}`;
+        if (!slotMap[key]) slotMap[key] = { start: e.startTime, end: e.endTime };
+      });
+      const slots = Object.values(slotMap).sort((a, b) => a.start.localeCompare(b.start));
+      const ordinals = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة'];
+      const days = SCHEDULE_DAYS.filter(d => list.some(e => e.day === d.key));
+      const secLabel = sectionId ? getSectionName(classId, sectionId) : '';
+      const title = [getClassName(classId), secLabel].filter(x => x && x !== '—').join(' ');
+
+      const cellStyle = 'border:1px solid #111;padding:0.55rem 0.4rem;text-align:center;font-weight:700;color:#111;background:#ffffff;';
+      const headCell = 'border:1px solid #111;padding:0.5rem 0.4rem;text-align:center;background:#fbbf24;color:#111;font-weight:800;';
+      const dayCell = 'border:1px solid #111;padding:0.55rem 0.4rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;';
+
       return `
-        <div class="table-responsive mobile-cards">
-          <table>
+        <div style="padding:0 1rem 1rem;overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;table-layout:fixed;min-width:520px;">
             <thead>
               <tr>
-                <th>#</th>
-                <th>اليوم</th>
-                <th>الشعبة</th>
-                <th>الوقت</th>
-                <th>المادة</th>
+                <th colspan="${slots.length + 1}" style="border:1px solid #111;padding:0.6rem;text-align:center;background:#d9d9d9;color:#111;font-weight:800;font-size:1.1rem;">${escapeHtml(title)}</th>
+              </tr>
+              <tr>
+                <th style="${dayCell}width:22%;"></th>
+                ${slots.map((s, i) => `
+                  <th style="${headCell}">
+                    <div>الجلسة ${ordinals[i] || (i + 1)}</div>
+                    <div dir="ltr" style="font-size:0.85rem;">${escapeHtml(s.start)} - ${escapeHtml(s.end)}</div>
+                  </th>
+                `).join('')}
               </tr>
             </thead>
             <tbody>
-              ${list.map((e, idx) => {
-                const sub = getSubjectById(e.subjectId);
-                const secLabel = e.sectionId ? getSectionName(e.classId, e.sectionId) : 'بدون شعبة';
-                return `
-                  <tr>
-                    <td class="cell-index">${idx + 1}</td>
-                    <td data-label="اليوم"><span class="badge badge-primary">${escapeHtml(getScheduleDayLabel(e.day))}</span></td>
-                    <td data-label="الشعبة">${escapeHtml(secLabel)}</td>
-                    <td data-label="الوقت"><strong dir="ltr">${escapeHtml(formatScheduleTimeRange(e))}</strong></td>
-                    <td data-label="المادة"><strong>${sub ? escapeHtml(sub.name) : '—'}</strong></td>
-                  </tr>
-                `;
-              }).join('')}
+              ${days.map(d => `
+                <tr>
+                  <td style="${dayCell}">${escapeHtml(d.label)}</td>
+                  ${slots.map(s => {
+                    const names = list
+                      .filter(e => e.day === d.key && e.startTime === s.start && e.endTime === s.end)
+                      .map(e => { const sub = getSubjectById(e.subjectId); return sub ? sub.name : ''; })
+                      .filter(Boolean);
+                    return `<td style="${cellStyle}${names.length ? '' : 'color:#94a3b8;'}">${names.length ? names.map(escapeHtml).join('<br>') : '—'}</td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
             </tbody>
           </table>
         </div>
