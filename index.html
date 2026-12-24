@@ -8,7 +8,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>نظام الإدارة المدرسية المتكامل</title>
+  <meta name="application-name" content="لين" />
+  <meta name="apple-mobile-web-app-title" content="لين" />
+  <meta name="description" content="لين" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <title>لين</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -3750,6 +3756,60 @@
       return pdf.output('blob');
     }
 
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error('فشل قراءة الصورة'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function getNativeSharePlugin() {
+      try {
+        const cap = window.Capacitor;
+        if (!cap) return null;
+        if (cap.Plugins && cap.Plugins.LeenShare) return cap.Plugins.LeenShare;
+        if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('LeenShare');
+      } catch (e) {}
+      return null;
+    }
+
+    async function shareImageBlob(blob, filename = 'image.png', title = '') {
+      const safeName = sanitizeFilename(filename);
+
+      const nativePlugin = getNativeSharePlugin();
+      if (nativePlugin && typeof nativePlugin.shareImage === 'function') {
+        try {
+          const base64 = await blobToBase64(blob);
+          await nativePlugin.shareImage({ base64, filename: safeName, title: title || safeName });
+          return true;
+        } catch (err) {
+          if (err?.name === 'AbortError') return true;
+          console.warn('Native share failed, trying web share', err);
+        }
+      }
+
+      if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+        try {
+          const file = new File([blob], safeName, { type: blob.type || 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: title || safeName, files: [file] });
+            return true;
+          }
+        } catch (err) {
+          if (err?.name === 'AbortError') return true;
+          console.warn('Web share failed', err);
+        }
+      }
+
+      return false;
+    }
+
     async function exportHtmlSheetAsImage(sheetHtml, filename = 'report.png', shareOnMobile = false) {
       showToast('جارٍ تجهيز التقرير كصورة...', 'warning');
       try {
@@ -3759,13 +3819,13 @@
 
         const safeName = sanitizeFilename(filename);
 
-        if (shareOnMobile && navigator.share && navigator.canShare) {
-          const file = new File([blob], safeName, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: safeName, files: [file] });
-            showToast('تمت مشاركة الصورة بنجاح');
+        if (shareOnMobile) {
+          const shared = await shareImageBlob(blob, safeName, safeName.replace(/\.png$/i, ''));
+          if (shared) {
+            showToast('اختر التطبيق الذي تريد مشاركة الصورة معه');
             return;
           }
+          showToast('المشاركة المباشرة غير متاحة على هذا الجهاز — تم حفظ الصورة في الملفات', 'warning');
         }
 
         saveBlobAsFile(blob, safeName);
@@ -4349,8 +4409,17 @@
         ``,
         `نرجو من الطالب/ة المحترم: *${student.name}*`,
         `🏫 الصف والشعبة: ${classText}`,
-        ``
+        ``, 
+        `📚 المواد المسجلة:`
       ];
+
+      const enrolledSubjects = getStudentSubjects(student);
+      if (enrolledSubjects.length > 0) {
+        enrolledSubjects.forEach(sub => lines.push(`• ${sub.name}`));
+      } else {
+        lines.push(`• لا توجد مواد مسجلة`);
+      }
+      lines.push(``);
 
       if (studentPayments.length > 0) {
         lines.push(`لقد تم استلام الدفعات التالية:`);
@@ -10287,6 +10356,13 @@
 
     updateHeaderBrand();
     updateSyncStatusIndicator(!navigator.onLine);
+
+    // PWA: يعمل في المتصفح فقط، وليس داخل تطبيق أندرويد.
+    if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
