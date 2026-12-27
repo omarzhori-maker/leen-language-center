@@ -1098,7 +1098,6 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 0.45rem 0.6rem;
-      cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
       font-size: 0.85rem;
     }
@@ -1113,6 +1112,9 @@
       align-items: center;
       gap: 0.45rem;
       font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
     }
 
     .subject-check-left input[type="checkbox"] {
@@ -1120,6 +1122,46 @@
       height: 16px;
       accent-color: var(--primary);
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .subject-check-right {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .subject-att-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+      padding: 0.1rem 0.35rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .subject-att-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--success);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .subject-att-toggle.is-disabled {
+      color: var(--text-muted);
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .subject-att-toggle.is-disabled input[type="checkbox"] {
+      cursor: not-allowed;
     }
 
     .fee-summary-panel {
@@ -2672,7 +2714,13 @@
               discountNote: st.discountNote ? String(st.discountNote) : '',
               totalFee: Math.max(0, Number(st.totalFee) || 0)
             };
-            if (Array.isArray(st.subjectIds)) normalized.subjectIds = [...st.subjectIds];
+            if (Array.isArray(st.subjectIds)) {
+              normalized.subjectIds = [...st.subjectIds];
+              // المواد التي يظهر فيها الطالب في الحضور والغياب (افتراضياً كل المواد المحددة)
+              normalized.attendanceSubjectIds = Array.isArray(st.attendanceSubjectIds)
+                ? st.attendanceSubjectIds.filter(id => normalized.subjectIds.includes(id))
+                : [...normalized.subjectIds];
+            }
             return normalized;
           })
         : [];
@@ -3971,6 +4019,16 @@
       if (!student || !subjectId) return false;
       if (!Array.isArray(student.subjectIds)) return false;
       return student.subjectIds.includes(subjectId);
+    }
+
+    // يظهر الطالب في الحضور والغياب فقط في المواد التي فُعّل لها مربع الظهور
+    function isStudentShownInAttendance(student, subjectId = '') {
+      if (!student || !Array.isArray(student.subjectIds) || student.subjectIds.length === 0) return false;
+      const visibleIds = Array.isArray(student.attendanceSubjectIds)
+        ? student.attendanceSubjectIds.filter(id => student.subjectIds.includes(id))
+        : student.subjectIds;
+      if (subjectId) return visibleIds.includes(subjectId);
+      return visibleIds.length > 0;
     }
 
     function getStudentSubjectGradesMap(studentId, subjectId) {
@@ -6520,7 +6578,7 @@
       `;
     }
 
-    function renderModalSubjectsGridHTML(prefix, classId, selectedIds = []) {
+    function renderModalSubjectsGridHTML(prefix, classId, selectedIds = [], attendanceIds = null) {
       if (!classId) {
         return `<div style="font-size:0.85rem;color:var(--text-muted);padding:0.4rem;">يرجى اختيار الصف الدراسي أولاً لعرض المواد الخاصة به ورسومها.</div>`;
       }
@@ -6528,22 +6586,43 @@
       if (classSubjects.length === 0) {
         return `<div style="font-size:0.85rem;color:var(--text-muted);padding:0.4rem;">لا توجد مواد دراسية مضافة لـ (${escapeHtml(getClassName(classId))}) بعد.</div>`;
       }
+      const visibleIds = Array.isArray(attendanceIds) ? attendanceIds : selectedIds;
       return classSubjects.map(sub => {
         const isChecked = selectedIds.includes(sub.id);
+        const isAttChecked = isChecked && visibleIds.includes(sub.id);
         return `
-          <label class="subject-check-item">
-            <span class="subject-check-left">
+          <div class="subject-check-item">
+            <label class="subject-check-left">
               <input type="checkbox" class="${prefix}-subject-cb" value="${escapeHtml(sub.id)}" data-fee="${Number(sub.fee) || 0}"
-                ${isChecked ? 'checked' : ''} onchange="recalcModalFee('${prefix}')" />
+                ${isChecked ? 'checked' : ''} onchange="onSubjectSelectChange('${prefix}', this)" />
               <span>${escapeHtml(sub.name)}</span>
+            </label>
+            <span class="subject-check-right">
+              <label class="subject-att-toggle ${isChecked ? '' : 'is-disabled'}" title="ظهور اسم الطالب في الحضور والغياب لهذه المادة">
+                <input type="checkbox" class="${prefix}-att-cb" value="${escapeHtml(sub.id)}"
+                  ${isAttChecked ? 'checked' : ''} ${isChecked ? '' : 'disabled'} onchange="recalcModalFee('${prefix}')" />
+                <span>الحضور</span>
+              </label>
+              <span class="badge badge-neutral">${formatMoney(sub.fee)}</span>
             </span>
-            <span class="badge badge-neutral">${formatMoney(sub.fee)}</span>
-          </label>
+          </div>
         `;
       }).join('');
     }
 
-    function buildSubjectsDiscountFieldsHTML(prefix, classId, selectedIds, discountType, discountValue, discountNote) {
+    function onSubjectSelectChange(prefix, cb) {
+      const item = cb.closest('.subject-check-item');
+      const attCb = item ? item.querySelector(`.${prefix}-att-cb`) : null;
+      const wrap = attCb ? attCb.closest('.subject-att-toggle') : null;
+      if (attCb) {
+        attCb.disabled = !cb.checked;
+        attCb.checked = cb.checked;
+      }
+      if (wrap) wrap.classList.toggle('is-disabled', !cb.checked);
+      recalcModalFee(prefix);
+    }
+
+    function buildSubjectsDiscountFieldsHTML(prefix, classId, selectedIds, attendanceIds, discountType, discountValue, discountNote) {
       return `
         <div class="form-group" style="margin-top:0.85rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
@@ -6556,8 +6635,9 @@
             </div>
           </div>
           <div class="subjects-check-grid" id="${prefix}-subjects-grid">
-            ${renderModalSubjectsGridHTML(prefix, classId, selectedIds)}
+            ${renderModalSubjectsGridHTML(prefix, classId, selectedIds, attendanceIds)}
           </div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.4rem;">مربع المادة يحدد تسجيل الطالب ورسومها. مربع (الحضور) يحدد ظهور اسم الطالب في الحضور والغياب لهذه المادة، ويتفعل تلقائياً عند تحديد المادة. إذا ألغيته لن يظهر الطالب في هذه المادة.</div>
         </div>
 
         <div class="grid-2" style="gap:0.75rem;margin-top:0.85rem;">
@@ -6600,7 +6680,7 @@
       const secSel = document.getElementById('st-section');
       if (secSel) secSel.innerHTML = buildSectionOptions(newClassId, '', 'اختر الشعبة');
       const grid = document.getElementById('st-subjects-grid');
-      if (grid) grid.innerHTML = renderModalSubjectsGridHTML('st', newClassId, []);
+      if (grid) grid.innerHTML = renderModalSubjectsGridHTML('st', newClassId, [], []);
       const label = document.getElementById('st-subjects-label');
       if (label) label.textContent = `المواد الدراسية الخاصة بـ (${newClassId ? getClassName(newClassId) : 'الصف المختار'}):`;
       recalcModalFee('st');
@@ -6608,6 +6688,12 @@
 
     function toggleAllSubjectsModal(prefix, checked) {
       document.querySelectorAll(`.${prefix}-subject-cb`).forEach(cb => { cb.checked = checked; });
+      document.querySelectorAll(`.${prefix}-att-cb`).forEach(cb => {
+        cb.disabled = !checked;
+        cb.checked = checked;
+        const wrap = cb.closest('.subject-att-toggle');
+        if (wrap) wrap.classList.toggle('is-disabled', !checked);
+      });
       recalcModalFee(prefix);
     }
 
@@ -6634,6 +6720,9 @@
       const defaultClassId = st ? st.classId : (uiState.studentClassId || (appData.classes[0]?.id || ''));
       const defaultSecId = st ? st.sectionId : '';
       const selectedSubIds = st && Array.isArray(st.subjectIds) ? st.subjectIds : [];
+      const selectedAttSubIds = st && Array.isArray(st.attendanceSubjectIds)
+        ? st.attendanceSubjectIds
+        : selectedSubIds;
       const legacyNotice = (st && !Array.isArray(st.subjectIds) && Number(st.totalFee) > 0)
         ? `<div style="padding:0.65rem;background:var(--warning-light);border:1px solid #fde68a;border-radius:8px;font-size:0.84rem;color:var(--warning);margin-bottom:0.75rem;">
              ملاحظة: هذا الطالب مسجل من نسخة سابقة بقسط (${formatMoney(st.totalFee)}). حدد المواد الدراسية أدناه ليتم احتساب القسط الصافي تلقائياً.
@@ -6676,6 +6765,7 @@
               'st',
               defaultClassId,
               selectedSubIds,
+              selectedAttSubIds,
               st ? st.discountType : 'fixed',
               st ? st.discountValue : 0,
               st ? st.discountNote : ''
@@ -6702,6 +6792,10 @@
         subjectIds.push(cb.value);
         gross += Number(cb.dataset.fee) || 0;
       });
+      const attendanceSubjectIds = [];
+      document.querySelectorAll('.st-att-cb:checked').forEach(cb => {
+        if (subjectIds.includes(cb.value)) attendanceSubjectIds.push(cb.value);
+      });
 
       const discountType = document.getElementById('st-disc-type').value === 'percent' ? 'percent' : 'fixed';
       const discountValue = Math.max(0, Number(document.getElementById('st-disc-val').value) || 0);
@@ -6715,6 +6809,7 @@
         classId: document.getElementById('st-class').value,
         sectionId: document.getElementById('st-section').value,
         subjectIds,
+        attendanceSubjectIds,
         discountType,
         discountValue,
         discountNote,
@@ -6875,10 +6970,8 @@
       }
 
       const selectedSubject = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (selectedSubject) {
-        list = list.filter(st => isStudentEnrolledInSubject(st, selectedSubject.id));
-      }
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, selectedSubject ? selectedSubject.id : ''));
 
       const dayData = getAttendanceDayData(uiState.attDate);
       const dayMap = selectedSubject
@@ -6960,7 +7053,7 @@
             <div class="empty-state">
               ${selectedSubject
                 ? `لا يوجد طلاب مسجلون في مادة <strong>${escapeHtml(selectedSubject.name)}</strong> ضمن الصف/الشُعبة المحددة.`
-                : 'لا يوجد طلاب في هذا الصف/الشُعبة.'}
+                : 'لا يوجد طلاب محددت لهم مواد في هذا الصف/الشُعبة.'}
             </div>
           ` : `
             <div class="table-responsive mobile-cards">
@@ -7058,8 +7151,8 @@
       }
 
       const subjectId = uiState.attSubjectId;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (subjectId) list = list.filter(st => isStudentEnrolledInSubject(st, subjectId));
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, subjectId));
 
       const { presentCount, absentCount, hiddenCount } = getAttendanceCountsForList(list);
       const badges = document.getElementById('att-summary-badges');
@@ -7101,8 +7194,8 @@
 
     function markAllAttendanceDraft(status) {
       const subjectId = uiState.attSubjectId;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (subjectId) list = list.filter(st => isStudentEnrolledInSubject(st, subjectId));
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, subjectId));
       list.forEach(st => { attDraftState.map[st.id] = status; });
       attDraftState.dirty = true;
       renderCurrentPage();
@@ -7110,8 +7203,8 @@
 
     async function saveAttendanceBatch() {
       const subjectId = uiState.attSubjectId;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (subjectId) list = list.filter(st => isStudentEnrolledInSubject(st, subjectId));
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, subjectId));
       if (list.length === 0) return;
 
       const btn = document.getElementById('save-att-btn');
@@ -7156,8 +7249,8 @@
 
     function buildDirectAttendanceReportHTML() {
       const selectedSub = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (selectedSub) list = list.filter(st => isStudentEnrolledInSubject(st, selectedSub.id));
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, selectedSub ? selectedSub.id : ''));
 
       const visibleList = list.filter(st => !attDraftState.hiddenMap[st.id]);
 
@@ -7290,8 +7383,8 @@
 
     function exportAttendanceCSV() {
       const selectedSub = uiState.attSubjectId ? getSubjectById(uiState.attSubjectId) : null;
-      let list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId);
-      if (selectedSub) list = list.filter(st => isStudentEnrolledInSubject(st, selectedSub.id));
+      const list = getFilteredStudents('', uiState.attClassId, uiState.attSectionId)
+        .filter(st => isStudentShownInAttendance(st, selectedSub ? selectedSub.id : ''));
       const visibleList = list.filter(st => !attDraftState.hiddenMap[st.id]);
       const subLabel = selectedSub ? selectedSub.name : 'حضور يومي عام';
 
@@ -9956,7 +10049,7 @@
         const subject = uiState.reportSubjectId !== 'all' ? getSubjectById(uiState.reportSubjectId) : null;
         const dayData = getAttendanceDayData(uiState.reportDate);
         const hasSubEntries = hasAnySubjectAttendanceOnDay(dayData);
-        let targetStudents = subject ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id)) : filteredStudents;
+        let targetStudents = filteredStudents.filter(st => isStudentShownInAttendance(st, subject ? subject.id : ''));
         targetStudents = targetStudents.filter(st => {
           if (subject) return !dayData.hiddenBySubject?.[subject.id]?.[st.id];
           return !dayData.hidden?.[st.id];
@@ -10056,7 +10149,7 @@
         `;
       } else if (uiState.reportType === 'attendance_summary') {
         const subject = uiState.reportSubjectId !== 'all' ? getSubjectById(uiState.reportSubjectId) : null;
-        const targetStudents = subject ? filteredStudents.filter(st => isStudentEnrolledInSubject(st, subject.id)) : filteredStudents;
+        const targetStudents = filteredStudents.filter(st => isStudentShownInAttendance(st, subject ? subject.id : ''));
 
         title = subject
           ? `التقرير التراكمي لحضور وغيابات الطلاب — مادة (${getSubjectLabelWithClass(subject)})`
