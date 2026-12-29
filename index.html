@@ -6715,7 +6715,7 @@
     }
 
     function openStudentModal(studentId = null) {
-      if (currentUser?.role === 'teacher') return;
+      if (currentUser?.role !== 'admin' && currentUser?.role !== 'affairs') return;
       const st = studentId ? appData.students.find(s => s.id === studentId) : null;
       const defaultClassId = st ? st.classId : (uiState.studentClassId || (appData.classes[0]?.id || ''));
       const defaultSecId = st ? st.sectionId : '';
