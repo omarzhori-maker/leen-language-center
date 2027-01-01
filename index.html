@@ -6339,9 +6339,7 @@
               <span>📚 المجموع: ${total} درس</span>
               ${!isTeacher ? `<span>👨‍🏫 ${escapeHtml(g.teacher.name)}</span>` : ''}
             </div>
-            ${isTeacher
-              ? `<div class="pg-lessons">${lessonsHtml}</div>`
-              : `<details class="pg-details"><summary>عرض الدروس (${total})</summary><div class="pg-lessons">${lessonsHtml}</div></details>`}
+            <details class="pg-details"><summary>عرض الدروس (${total})</summary><div class="pg-lessons">${lessonsHtml}</div></details>
           </div>
         `;
       }).join('');
