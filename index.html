@@ -2998,6 +2998,7 @@
       progSectionId: '',
       progSubjectId: '',
       progTeacherId: '',
+      progOpenGroups: {},
       schedDayFilter: 'all',
       schedClassFilter: '',
       schedReportDate: todayISO(),
@@ -6205,10 +6206,24 @@
         } else if (sub.lessonDone[lessonId]) {
           delete sub.lessonDone[lessonId][targetId];
         }
+        const scrollY = window.scrollY;
         renderCurrentPage();
+        window.scrollTo(0, scrollY);
       } catch (err) {
         showToast(mapFirebaseAuthError(err), 'error');
       }
+    }
+
+    function onProgressGroupToggle(key, open) {
+      if (!uiState.progOpenGroups || typeof uiState.progOpenGroups !== 'object') uiState.progOpenGroups = {};
+      if (open) uiState.progOpenGroups[key] = true;
+      else delete uiState.progOpenGroups[key];
+    }
+
+    function closeProgressGroup(key) {
+      if (uiState.progOpenGroups && typeof uiState.progOpenGroups === 'object') delete uiState.progOpenGroups[key];
+      const el = document.querySelector('.pg-details[data-group-key="' + String(key).replace(/[^a-zA-Z0-9_-]/g, '') + '"]');
+      if (el) el.open = false;
     }
 
     function renderLessonProgress(container) {
@@ -6326,6 +6341,8 @@
           ? `${escapeHtml(g.sub.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`
           : `${escapeHtml(g.teacher.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.sub.name)} • ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`;
         const lessonsHtml = g.lessons.map(lp => buildLessonRowHtml(lp, isLessonDoneBy(lp, g.teacher.id), true, isTeacher ? '' : g.teacher.id)).join('');
+        const groupKey = String(g.sub.id).replace(/[^a-zA-Z0-9_-]/g, '') + '__' + String(g.teacher.id).replace(/[^a-zA-Z0-9_-]/g, '');
+        const isGroupOpen = !!(uiState.progOpenGroups && uiState.progOpenGroups[groupKey]);
         return `
           <div class="pg-group">
             <div class="pg-group-head">
@@ -6339,7 +6356,7 @@
               <span>📚 المجموع: ${total} درس</span>
               ${!isTeacher ? `<span>👨‍🏫 ${escapeHtml(g.teacher.name)}</span>` : ''}
             </div>
-            <details class="pg-details"><summary>عرض الدروس (${total})</summary><div class="pg-lessons">${lessonsHtml}</div></details>
+            <details class="pg-details" data-group-key="${groupKey}" ${isGroupOpen ? 'open' : ''} ontoggle="onProgressGroupToggle('${groupKey}', this.open)"><summary>عرض الدروس (${total})</summary><div class="pg-lessons">${lessonsHtml}</div><div style="margin-top:0.75rem;text-align:left;"><button type="button" class="btn btn-outline" onclick="closeProgressGroup('${groupKey}')">إغلاق القائمة</button></div></details>
           </div>
         `;
       }).join('');
@@ -11806,6 +11823,8 @@
       deleteStudyPlan,
       toggleLessonDone,
       toggleCurriculumLessonDone,
+      onProgressGroupToggle,
+      closeProgressGroup,
       openCurriculumModal,
       saveCurriculumTeachers,
       addCurriculumLesson,
