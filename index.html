@@ -6103,7 +6103,7 @@
       }
     }
 
-    function buildLessonRowHtml(plan, done, editable) {
+    function buildLessonRowHtml(plan, done, editable, toggleTeacherId = '') {
       const isCur = !!plan.isCurriculum;
       let titleHtml;
       let metaHtml;
@@ -6116,7 +6116,7 @@
           ? `من ص ${plan.pageFrom || '؟'} إلى ص ${plan.pageTo || '؟'}` : '';
         metaHtml = [unitTxt ? escapeHtml(unitTxt) : '', pages ? escapeHtml(pages) : ''].filter(Boolean).join(' • ');
         titleHtml = `${plan.lessonNo ? `الدرس ${escapeHtml(plan.lessonNo)}: ` : ''}${escapeHtml(plan.topic)}`;
-        toggleCall = `toggleCurriculumLessonDone('${plan.subjectId}','${plan.id}')`;
+        toggleCall = `toggleCurriculumLessonDone('${plan.subjectId}','${plan.id}','${toggleTeacherId}')`;
       } else {
         const sub = plan.weekLabel || '';
         const dates = `${plan.dateFrom || ''} → ${plan.dateTo || ''}`;
@@ -6169,28 +6169,43 @@
       return getLessonsOf(sub.classId, sub.id);
     }
 
-    async function toggleCurriculumLessonDone(subjectId, lessonId) {
+    async function toggleCurriculumLessonDone(subjectId, lessonId, teacherId = '') {
       const user = getCurrentUser();
-      if (!user || user.role !== 'teacher') {
-        showToast('وضع علامة الإنجاز متاح لحساب المدرس فقط', 'warning');
+      const canToggle = user && (user.role === 'teacher' || user.role === 'admin' || user.role === 'affairs');
+      if (!canToggle) {
+        showToast('وضع علامة الإنجاز متاح للمدرس ومدير النظام وشؤون الطلاب فقط', 'warning');
         return;
       }
       const sub = getSubjectById(subjectId);
       if (!sub || !Array.isArray(sub.curriculum)) return;
       const lesson = sub.curriculum.find(l => l.id === lessonId);
       if (!lesson) return;
-      const done = !!(sub.lessonDone && sub.lessonDone[lessonId] && sub.lessonDone[lessonId][user.id]);
-      const path = 'lessonDone.' + lessonId + '.' + user.id;
+      // المدرس يسجل باسمه هو، ومدير النظام وشؤون الطلاب يسجلان باسم المدرس المختار في الصفحة
+      const targetId = (user.role === 'teacher' || !teacherId) ? user.id : teacherId;
+      const done = !!(sub.lessonDone && sub.lessonDone[lessonId] && sub.lessonDone[lessonId][targetId]);
+      const path = 'lessonDone.' + lessonId + '.' + targetId;
+      const recorderName = user.role === 'teacher'
+        ? (user.fullName || user.username || 'مدرس')
+        : getTeacherDisplayName(targetId);
       try {
         if (done) {
           await updateDoc(doc(db, 'subjects', subjectId), { [path]: deleteField() });
           showToast('تم إلغاء علامة إنجاز الدرس');
         } else {
           await updateDoc(doc(db, 'subjects', subjectId), {
-            [path]: { name: user.fullName || user.username || 'مدرس', at: new Date().toISOString() }
+            [path]: { name: recorderName, at: new Date().toISOString() }
           });
           showToast('تم تسجيل إنجاز الدرس ✓');
         }
+        // تحديث فوري للشاشة حتى قبل وصول تحديث قاعدة البيانات
+        if (!sub.lessonDone || typeof sub.lessonDone !== 'object') sub.lessonDone = {};
+        if (!done) {
+          if (!sub.lessonDone[lessonId] || typeof sub.lessonDone[lessonId] !== 'object') sub.lessonDone[lessonId] = {};
+          sub.lessonDone[lessonId][targetId] = { name: recorderName, at: new Date().toISOString() };
+        } else if (sub.lessonDone[lessonId]) {
+          delete sub.lessonDone[lessonId][targetId];
+        }
+        renderCurrentPage();
       } catch (err) {
         showToast(mapFirebaseAuthError(err), 'error');
       }
@@ -6310,7 +6325,7 @@
         const title = isTeacher
           ? `${escapeHtml(g.sub.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`
           : `${escapeHtml(g.teacher.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.sub.name)} • ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`;
-        const lessonsHtml = g.lessons.map(lp => buildLessonRowHtml(lp, isLessonDoneBy(lp, g.teacher.id), isTeacher)).join('');
+        const lessonsHtml = g.lessons.map(lp => buildLessonRowHtml(lp, isLessonDoneBy(lp, g.teacher.id), true, isTeacher ? '' : g.teacher.id)).join('');
         return `
           <div class="pg-group">
             <div class="pg-group-head">
