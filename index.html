@@ -18,6 +18,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
       --primary: #0d7a65;
@@ -2127,6 +2128,131 @@
         margin: 12mm;
       }
     }
+
+    .pg-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .pg-bar > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #0d7a65);
+      transition: width 0.25s ease;
+    }
+    .pg-group {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 0.9rem 1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 0.75rem;
+    }
+    .pg-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+    .pg-group-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+    .pg-pct {
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    .pg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.9rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+    .pg-lessons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.7rem;
+    }
+    .pg-lesson {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .pg-lesson.done {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+    .pg-check {
+      flex-shrink: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: transparent;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: all 0.15s ease;
+    }
+    .pg-check:hover {
+      border-color: var(--primary);
+    }
+    .pg-check.done {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .pg-check.static {
+      cursor: default;
+      width: 32px;
+      height: 32px;
+      font-size: 1rem;
+      border-radius: 8px;
+    }
+    .pg-check.static:hover {
+      border-color: #cbd5e1;
+    }
+    .pg-check.static.done:hover {
+      border-color: var(--success);
+    }
+    .pg-lesson-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .pg-lesson-topic {
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .pg-lesson-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .pg-details {
+      margin-top: 0.6rem;
+    }
+    .pg-details > summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -2275,6 +2401,12 @@
             <button class="nav-btn" data-page="study-plan" onclick="navigate('study-plan')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
               <span>الخطة الدراسية</span>
+            </button>
+          </li>
+          <li>
+            <button class="nav-btn" data-page="progress" onclick="navigate('progress')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+              <span>إنجاز الدروس</span>
             </button>
           </li>
           <li>
@@ -2474,7 +2606,7 @@
         label: 'مدير نظام',
         badgeClass: 'badge-primary',
         description: 'صلاحية كاملة على جميع الصفحات والإعدادات وإدارة المستخدمين والنسخ الاحتياطي',
-        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'fees', 'reports', 'users', 'settings'],
+        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'progress', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'fees', 'reports', 'users', 'settings'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary', 'fees_report'],
         collections: ['settings', 'users', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations', 'payments']
       },
@@ -2482,7 +2614,7 @@
         label: 'شؤون طلاب',
         badgeClass: 'badge-info',
         description: 'إدارة الصفوف والمواد والخطة الدراسية والبرنامج والطلاب والحضور والدرجات والتقييمات والتقارير الأكاديمية',
-        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
+        pages: ['dashboard', 'classes', 'subjects', 'study-plan', 'progress', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
         collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
@@ -2490,7 +2622,7 @@
         label: 'مدرس',
         badgeClass: 'badge-success',
         description: 'الخطة الدراسية والبرنامج، الطلاب، الحضور، الدرجات والاختبارات، التقييمات والواتساب، والتقارير الأكاديمية',
-        pages: ['dashboard', 'study-plan', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
+        pages: ['dashboard', 'study-plan', 'progress', 'schedule', 'students', 'attendance', 'grades', 'evaluations', 'reports'],
         reportTypes: ['grades_section', 'grades_student', 'study_plan', 'attendance_daily', 'attendance_summary'],
         collections: ['settings', 'classes', 'subjects', 'studyPlans', 'students', 'attendance', 'grades', 'evaluations']
       },
@@ -2669,6 +2801,19 @@
                 }))
               : legacyGlobalExams.map(ex => ({ ...ex }));
             const defaultMaxScore = Math.max(1, Number(s.defaultMaxScore) || (subExams[0] ? subExams[0].maxScore : 25));
+            const curriculum = Array.isArray(s.curriculum)
+              ? s.curriculum.map(l => ({
+                  id: l.id || uid('lsn'),
+                  unitNo: (l.unitNo !== undefined && l.unitNo !== null) ? String(l.unitNo) : '',
+                  unitName: String(l.unitName || '').trim(),
+                  lessonNo: (l.lessonNo !== undefined && l.lessonNo !== null) ? String(l.lessonNo) : '',
+                  lessonName: String(l.lessonName || '').trim(),
+                  pageFrom: (l.pageFrom !== undefined && l.pageFrom !== null) ? String(l.pageFrom) : '',
+                  pageTo: (l.pageTo !== undefined && l.pageTo !== null) ? String(l.pageTo) : ''
+                })).filter(l => l.lessonName)
+              : [];
+            const lessonDone = (s.lessonDone && typeof s.lessonDone === 'object' && !Array.isArray(s.lessonDone)) ? { ...s.lessonDone } : {};
+            const teacherIds = Array.isArray(s.teacherIds) ? s.teacherIds.map(t => String(t)).filter(Boolean) : [];
             return {
               id: s.id || uid('sub'),
               classId: s.classId ? String(s.classId) : '',
@@ -2676,7 +2821,10 @@
               fee: Math.max(0, Number(s.fee) || 0),
               allocatedHours: Math.max(0, Number(s.allocatedHours) || 0),
               defaultMaxScore,
-              exams: subExams
+              exams: subExams,
+              curriculum,
+              lessonDone,
+              teacherIds
             };
           })
         : [];
@@ -2695,7 +2843,8 @@
               topic: String(p.topic || '').trim() || 'موضوع دراسي',
               sessionsCount: Math.max(0, Number(p.sessionsCount) || 0),
               status: getAutoPlanStatus({ dateFrom, dateTo }),
-              notes: p.notes ? String(p.notes) : ''
+              notes: p.notes ? String(p.notes) : '',
+              doneBy: (p.doneBy && typeof p.doneBy === 'object' && !Array.isArray(p.doneBy)) ? { ...p.doneBy } : {}
             };
           })
         : [];
@@ -2845,6 +2994,10 @@
       planSubjectId: '',
       planStatus: 'all',
       planSearch: '',
+      progClassId: '',
+      progSectionId: '',
+      progSubjectId: '',
+      progTeacherId: '',
       schedDayFilter: 'all',
       schedClassFilter: '',
       schedReportDate: todayISO(),
@@ -4581,6 +4734,7 @@
       classes: 'إدارة الصفوف والشُعب',
       subjects: 'إدارة المواد الدراسية الخاصة بكل صف',
       'study-plan': 'الخطة الدراسية وتوزيع الأسابيع',
+      progress: 'إنجاز الدروس',
       schedule: 'البرنامج الأسبوعي للحصص',
       students: 'سجل الطلاب',
       attendance: 'حضور الطلاب',
@@ -4597,6 +4751,7 @@
       classes: 'تنظيم الصفوف الدراسية والشُعب التابعة لها',
       subjects: 'تحديد المواد والرسوم والساعات المخصصة لكل صف',
       'study-plan': 'توزيع الدروس والحصص الأسبوعية ومتابعة الإنجاز',
+      progress: 'متابعة الدروس المنجزة ونسبة الإنجاز والمتبقي لكل مدرس حسب المادة والصف والشعبة',
       schedule: 'جدول الحصص حسب اليوم والصف والشعبة والوقت والمادة مع تقرير الحضور اليومي',
       students: 'البحث والتعديل وتسجيل المواد الدراسية للطلاب',
       attendance: 'تسجيل الحضور والغياب مع إمكانية إخفاء الأسماء من التقرير',
@@ -4656,6 +4811,7 @@
         case 'classes': renderClasses(container); break;
         case 'subjects': renderSubjects(container); break;
         case 'study-plan': renderStudyPlan(container); break;
+        case 'progress': renderLessonProgress(container); break;
         case 'schedule': renderSchedule(container); break;
         case 'students': renderStudents(container); break;
         case 'attendance': renderAttendance(container); break;
@@ -5261,11 +5417,12 @@
                     const classBadge = sub.classId
                       ? `<span class="badge badge-neutral">${escapeHtml(getClassName(sub.classId))}</span>`
                       : `<span class="badge badge-warning">غير مرتبط بصف</span>`;
+                    const linkedTeacherNames = (Array.isArray(sub.teacherIds) ? sub.teacherIds : []).map(getTeacherDisplayName).filter(Boolean);
                     return `
                       <tr>
                         <td class="cell-index">${idx + 1}</td>
                         <td data-label="الصف الدراسي">${classBadge}</td>
-                        <td data-label="اسم المادة"><strong>${escapeHtml(sub.name)}</strong></td>
+                        <td data-label="اسم المادة"><strong>${escapeHtml(sub.name)}</strong>${Array.isArray(sub.curriculum) && sub.curriculum.length ? `<div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${sub.curriculum.length} درس في المنهاج</div>` : ''}${linkedTeacherNames.length ? `<div style="font-size:0.75rem;color:var(--primary);margin-top:2px;">المدرس: ${escapeHtml(linkedTeacherNames.join('، '))}</div>` : ''}</td>
                         <td data-label="الساعات المخصصة">${hours > 0 ? `<span class="badge badge-success">${hours} ساعة</span>` : '<span class="badge badge-neutral">غير محدد</span>'}</td>
                         ${!hideFeeCol ? `<td data-label="الرسم المالي"><span class="badge badge-primary">${formatMoney(sub.fee)}</span></td>` : ''}
                         <td data-label="الدرجة الافتراضية"><span class="badge badge-info">من ${Number(sub.defaultMaxScore) || 25}</span></td>
@@ -5277,6 +5434,7 @@
                         <td data-label="الطلاب المسجلون">${stCount} طالب</td>
                         <td data-label="إجراءات" class="cell-full">
                           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                            ${currentUser?.role !== 'teacher' ? `<button class="btn btn-sm btn-soft-primary" onclick="openCurriculumModal('${sub.id}')">الوحدات والدروس</button>` : ''}
                             ${canStudyPlan ? `<button class="btn btn-sm btn-soft-primary" onclick="uiState.planClassId='${sub.classId || ''}'; uiState.planSubjectId='${sub.id}'; navigate('study-plan')">الخطة</button>` : ''}
                             ${canGrades ? `<button class="btn btn-sm btn-soft-primary" onclick="uiState.gradeClassId='${sub.classId || ''}'; uiState.gradeSubjectId='${sub.id}'; navigate('grades')">الدرجات</button>` : ''}
                             <button class="btn btn-sm btn-outline" onclick="openSubjectModal('${sub.id}')">تعديل</button>
@@ -5334,6 +5492,11 @@
                 <input type="number" id="sub-max-score" class="form-control" required min="1" step="any" value="${sub ? Number(sub.defaultMaxScore || 25) : 25}" />
               </div>
             </div>
+            <div class="form-group" style="margin-top:0.85rem;">
+              <label class="form-label">المدرس المرتبط بهذه المادة</label>
+              ${buildTeacherCheckboxListHtml(sub ? sub.teacherIds : [], 'sub-teachers')}
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.35rem;">اختر مدرسًا أو أكثر. تظهر المادة ومتابعة إنجازها لهؤلاء المدرسين فقط. اتركها فارغة لإظهارها لجميع المدرسين.</div>
+            </div>
             ${sub ? `
               <label style="display:flex;align-items:center;gap:0.5rem;margin-top:0.85rem;font-size:0.86rem;cursor:pointer;">
                 <input type="checkbox" id="sub-apply-existing-exams" style="width:16px;height:16px;accent-color:var(--primary);" />
@@ -5364,6 +5527,7 @@
       const defaultMaxScore = Math.max(1, Number(document.getElementById('sub-max-score').value) || 25);
       if (!classId || !name) return;
 
+      const teacherIds = Array.from(document.querySelectorAll('input[name="sub-teachers"]:checked')).map(el => el.value).filter(Boolean);
       const btn = document.getElementById('sub-save-btn');
       pendingModalSubmit = true;
       if (btn) btn.disabled = true;
@@ -5372,7 +5536,7 @@
         if (subjectId) {
           const sub = getSubjectById(subjectId);
           if (!sub) return;
-          const updates = { classId, name, allocatedHours, fee, defaultMaxScore };
+          const updates = { classId, name, allocatedHours, fee, defaultMaxScore, teacherIds };
           const applyAll = document.getElementById('sub-apply-existing-exams')?.checked;
           if (applyAll && Array.isArray(sub.exams)) {
             updates.exams = sub.exams.map(ex => ({ ...ex, maxScore: defaultMaxScore }));
@@ -5387,6 +5551,9 @@
             allocatedHours,
             fee,
             defaultMaxScore,
+            teacherIds,
+            curriculum: [],
+            lessonDone: {},
             exams: createDefaultExams(defaultMaxScore)
           });
           if (uiState.gradeClassId === classId && !uiState.gradeSubjectId) {
@@ -5838,6 +6005,621 @@
       uiState.reportPlanStatus = uiState.planStatus || 'all';
       navigate('reports');
       setTimeout(() => printCurrentReport(), 100);
+    }
+
+    function getActiveTeachers() {
+      return appData.users
+        .filter(u => u.role === 'teacher' && u.status === 'active')
+        .map(u => ({ id: u.id, name: u.fullName || u.username || 'مدرس' }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    }
+
+    function getTeacherDisplayName(teacherId) {
+      const u = appData.users.find(x => x.id === teacherId);
+      return u ? (u.fullName || u.username || 'مدرس') : 'مدرس';
+    }
+
+    function buildTeacherCheckboxListHtml(selectedIds, inputName, changeCall = '') {
+      const teachers = getActiveTeachers();
+      if (!teachers.length) {
+        return '<div style="font-size:0.82rem;color:var(--text-muted);">لا توجد حسابات مدرسين نشطة. أضف المدرس من صفحة المستخدمين.</div>';
+      }
+      const sel = new Set(Array.isArray(selectedIds) ? selectedIds : []);
+      return `<div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;">${teachers.map(t => `
+        <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.85rem;cursor:pointer;">
+          <input type="checkbox" name="${inputName}" value="${escapeHtml(t.id)}" ${sel.has(t.id) ? 'checked' : ''}${changeCall ? ` onchange="${changeCall}"` : ''} style="width:16px;height:16px;accent-color:var(--primary);" />
+          <span>${escapeHtml(t.name)}</span>
+        </label>`).join('')}</div>`;
+    }
+
+    function getLessonTeachers() {
+      const map = {};
+      appData.users.forEach(u => {
+        if (u.role === 'teacher' && u.status === 'active') {
+          map[u.id] = { id: u.id, name: u.fullName || u.username || 'مدرس' };
+        }
+      });
+      appData.studyPlans.forEach(p => {
+        const doneBy = p.doneBy && typeof p.doneBy === 'object' ? p.doneBy : {};
+        Object.keys(doneBy).forEach(tid => {
+          if (!map[tid]) {
+            const rec = doneBy[tid] || {};
+            map[tid] = { id: tid, name: rec.name || 'مدرس' };
+          }
+        });
+      });
+      return Object.keys(map).map(k => map[k]).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    }
+
+    function getLessonsOf(classId, subjectId) {
+      return appData.studyPlans
+        .filter(p => (!classId || p.classId === classId) && (!subjectId || p.subjectId === subjectId))
+        .sort((a, b) => String(a.dateFrom || '').localeCompare(String(b.dateFrom || '')));
+    }
+
+    function isLessonDoneBy(plan, teacherId) {
+      return !!(plan && plan.doneBy && teacherId && plan.doneBy[teacherId]);
+    }
+
+    function countDoneLessons(lessons, teacherId) {
+      return lessons.reduce((sum, p) => sum + (isLessonDoneBy(p, teacherId) ? 1 : 0), 0);
+    }
+
+    function buildProgressBarHtml(pct) {
+      const v = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      return `<div class="pg-bar"><span style="width:${v}%"></span></div>`;
+    }
+
+    function subjectHasSectionStudents(classId, subjectId, sectionId) {
+      if (!sectionId) return true;
+      return appData.students.some(st =>
+        st.classId === classId && st.sectionId === sectionId &&
+        Array.isArray(st.subjectIds) && st.subjectIds.includes(subjectId)
+      );
+    }
+
+    async function toggleLessonDone(planId) {
+      const user = getCurrentUser();
+      if (!user || user.role !== 'teacher') {
+        showToast('وضع علامة الإنجاز متاح لحساب المدرس فقط', 'warning');
+        return;
+      }
+      const plan = appData.studyPlans.find(p => p.id === planId);
+      if (!plan) return;
+      const done = isLessonDoneBy(plan, user.id);
+      try {
+        const ref = doc(db, 'studyPlans', planId);
+        if (done) {
+          await updateDoc(ref, { ['doneBy.' + user.id]: deleteField() });
+          showToast('تم إلغاء علامة إنجاز الدرس');
+        } else {
+          await updateDoc(ref, {
+            ['doneBy.' + user.id]: { name: user.fullName || user.username || 'مدرس', at: new Date().toISOString() }
+          });
+          showToast('تم تسجيل إنجاز الدرس ✓');
+        }
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
+    }
+
+    function buildLessonRowHtml(plan, done, editable) {
+      const isCur = !!plan.isCurriculum;
+      let titleHtml;
+      let metaHtml;
+      let badgeHtml = '';
+      let toggleCall;
+      if (isCur) {
+        const unitTxt = (plan.unitNo || plan.unitName)
+          ? `الوحدة ${plan.unitNo || ''}${plan.unitName ? ': ' + plan.unitName : ''}` : '';
+        const pages = (plan.pageFrom || plan.pageTo)
+          ? `من ص ${plan.pageFrom || '؟'} إلى ص ${plan.pageTo || '؟'}` : '';
+        metaHtml = [unitTxt ? escapeHtml(unitTxt) : '', pages ? escapeHtml(pages) : ''].filter(Boolean).join(' • ');
+        titleHtml = `${plan.lessonNo ? `الدرس ${escapeHtml(plan.lessonNo)}: ` : ''}${escapeHtml(plan.topic)}`;
+        toggleCall = `toggleCurriculumLessonDone('${plan.subjectId}','${plan.id}')`;
+      } else {
+        const sub = plan.weekLabel || '';
+        const dates = `${plan.dateFrom || ''} → ${plan.dateTo || ''}`;
+        metaHtml = `${sub ? escapeHtml(sub) + ' • ' : ''}<span dir="ltr">${escapeHtml(dates)}</span> • ${Number(plan.sessionsCount) || 0} حصص`;
+        titleHtml = escapeHtml(plan.topic);
+        badgeHtml = buildPlanStatusBadge(plan.status);
+        toggleCall = `toggleLessonDone('${plan.id}')`;
+      }
+      const metaBlock = `<div class="pg-lesson-sub">${metaHtml}</div>`;
+      if (editable) {
+        return `
+          <div class="pg-lesson ${done ? 'done' : ''}">
+            <button type="button" class="pg-check ${done ? 'done' : ''}" onclick="${toggleCall}" title="${done ? 'اضغط لإلغاء علامة الإنجاز' : 'اضغط لتسجيل إنجاز الدرس'}" aria-label="درس منجز">${done ? '✓' : ''}</button>
+            <div class="pg-lesson-main">
+              <div class="pg-lesson-topic">${titleHtml}</div>
+              ${metaBlock}
+            </div>
+            ${badgeHtml}
+          </div>
+        `;
+      }
+      return `
+        <div class="pg-lesson ${done ? 'done' : ''}">
+          <span class="pg-check static ${done ? 'done' : ''}">${done ? '✓' : ''}</span>
+          <div class="pg-lesson-main">
+            <div class="pg-lesson-topic">${titleHtml}</div>
+            ${metaBlock}
+          </div>
+          ${badgeHtml}
+        </div>
+      `;
+    }
+
+    function getProgressLessonsOfSub(sub) {
+      if (Array.isArray(sub.curriculum) && sub.curriculum.length) {
+        const doneMap = (sub.lessonDone && typeof sub.lessonDone === 'object') ? sub.lessonDone : {};
+        return sub.curriculum.map(l => ({
+          isCurriculum: true,
+          id: l.id,
+          subjectId: sub.id,
+          lessonNo: l.lessonNo,
+          unitNo: l.unitNo,
+          unitName: l.unitName,
+          pageFrom: l.pageFrom,
+          pageTo: l.pageTo,
+          topic: l.lessonName,
+          doneBy: (doneMap[l.id] && typeof doneMap[l.id] === 'object') ? doneMap[l.id] : {}
+        }));
+      }
+      return getLessonsOf(sub.classId, sub.id);
+    }
+
+    async function toggleCurriculumLessonDone(subjectId, lessonId) {
+      const user = getCurrentUser();
+      if (!user || user.role !== 'teacher') {
+        showToast('وضع علامة الإنجاز متاح لحساب المدرس فقط', 'warning');
+        return;
+      }
+      const sub = getSubjectById(subjectId);
+      if (!sub || !Array.isArray(sub.curriculum)) return;
+      const lesson = sub.curriculum.find(l => l.id === lessonId);
+      if (!lesson) return;
+      const done = !!(sub.lessonDone && sub.lessonDone[lessonId] && sub.lessonDone[lessonId][user.id]);
+      const path = 'lessonDone.' + lessonId + '.' + user.id;
+      try {
+        if (done) {
+          await updateDoc(doc(db, 'subjects', subjectId), { [path]: deleteField() });
+          showToast('تم إلغاء علامة إنجاز الدرس');
+        } else {
+          await updateDoc(doc(db, 'subjects', subjectId), {
+            [path]: { name: user.fullName || user.username || 'مدرس', at: new Date().toISOString() }
+          });
+          showToast('تم تسجيل إنجاز الدرس ✓');
+        }
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
+    }
+
+    function renderLessonProgress(container) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const isTeacher = user.role === 'teacher';
+
+      const classId = uiState.progClassId;
+      const sectionId = uiState.progSectionId;
+      const scopedSubjects = classId ? getSubjectsByClass(classId) : appData.subjects;
+      if (uiState.progSubjectId && !scopedSubjects.some(s => s.id === uiState.progSubjectId)) {
+        uiState.progSubjectId = '';
+      }
+      if (isTeacher) {
+        uiState.progTeacherId = user.id;
+        uiState.progSectionId = '';
+      }
+      const subjectId = uiState.progSubjectId;
+      const teacherId = uiState.progTeacherId;
+      const teachers = getLessonTeachers();
+
+      const classList = classId ? appData.classes.filter(c => c.id === classId) : appData.classes;
+      const groups = [];
+      classList.forEach(cls => {
+        appData.subjects
+          .filter(s => s.classId === cls.id && (!subjectId || s.id === subjectId))
+          .forEach(sub => {
+            if (sectionId && !subjectHasSectionStudents(cls.id, sub.id, sectionId)) return;
+            const lessons = getProgressLessonsOfSub(sub);
+            if (lessons.length === 0) return;
+            const linkedIds = Array.isArray(sub.teacherIds) ? sub.teacherIds.filter(Boolean) : [];
+            if (isTeacher) {
+              if (linkedIds.length && !linkedIds.includes(user.id)) return;
+              groups.push({ cls, sub, lessons, teacher: { id: user.id, name: user.fullName || user.username || 'مدرس' } });
+            } else {
+              const subTeachers = linkedIds.length
+                ? linkedIds.map(id => {
+                    const found = teachers.find(t => t.id === id);
+                    return found || { id, name: getTeacherDisplayName(id) };
+                  })
+                : teachers;
+              subTeachers.forEach(t => {
+                if (teacherId && t.id !== teacherId) return;
+                groups.push({ cls, sub, lessons, teacher: t });
+              });
+            }
+          });
+      });
+
+      const totalLessons = groups.reduce((sum, g) => sum + g.lessons.length, 0);
+      const totalDone = groups.reduce((sum, g) => sum + countDoneLessons(g.lessons, g.teacher.id), 0);
+      const totalRemaining = totalLessons - totalDone;
+      const totalPct = totalLessons ? Math.round((totalDone / totalLessons) * 100) : 0;
+      const teacherCount = new Set(groups.map(g => g.teacher.id)).size;
+
+      const statCards = isTeacher
+        ? [
+            buildDashboardStatCard({ label: 'عدد الدروس', value: totalLessons, color: '#0d7a65', bg: '#e6f7f3', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>` }),
+            buildDashboardStatCard({ label: 'الدروس المنجزة', value: totalDone, color: '#10b981', bg: '#d1fae5', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` }),
+            buildDashboardStatCard({ label: 'الدروس المتبقية', value: totalRemaining, color: '#d97706', bg: '#fef3c7', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>` }),
+            buildDashboardStatCard({ label: 'نسبة الإنجاز', value: `${totalPct}%`, color: '#0284c7', bg: '#e0f2fe', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>` })
+          ]
+        : [
+            buildDashboardStatCard({ label: 'عدد المدرسين', value: teacherCount, color: '#0d7a65', bg: '#e6f7f3', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>` }),
+            buildDashboardStatCard({ label: 'الدروس المنجزة', value: totalDone, color: '#10b981', bg: '#d1fae5', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>` }),
+            buildDashboardStatCard({ label: 'الدروس المتبقية', value: totalRemaining, color: '#d97706', bg: '#fef3c7', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>` }),
+            buildDashboardStatCard({ label: 'نسبة الإنجاز العامة', value: `${totalPct}%`, color: '#0284c7', bg: '#e0f2fe', iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>` })
+          ];
+
+      const filtersHtml = `
+        <div class="filters-bar">
+          <div class="form-group">
+            <label class="form-label">الصف الدراسي</label>
+            <select class="form-control" onchange="uiState.progClassId=this.value; uiState.progSectionId=''; uiState.progSubjectId=''; renderCurrentPage()">
+              ${buildClassOptions(uiState.progClassId, 'جميع الصفوف')}
+            </select>
+          </div>
+          ${!isTeacher ? `
+            <div class="form-group">
+              <label class="form-label">الشعبة</label>
+              <select class="form-control" onchange="uiState.progSectionId=this.value; renderCurrentPage()">
+                ${buildSectionOptions(uiState.progClassId, uiState.progSectionId, 'جميع الشُعب')}
+              </select>
+            </div>
+          ` : ''}
+          <div class="form-group">
+            <label class="form-label">المادة الدراسية</label>
+            <select class="form-control" onchange="uiState.progSubjectId=this.value; renderCurrentPage()">
+              ${buildSubjectOptionsList(scopedSubjects, uiState.progSubjectId, 'جميع المواد', !uiState.progClassId, '')}
+            </select>
+          </div>
+          ${!isTeacher ? `
+            <div class="form-group grow">
+              <label class="form-label">المدرس</label>
+              <select class="form-control" onchange="uiState.progTeacherId=this.value; renderCurrentPage()">
+                <option value="">جميع المدرسين</option>
+                ${teachers.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === teacherId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      const groupHtml = groups.map(g => {
+        const done = countDoneLessons(g.lessons, g.teacher.id);
+        const total = g.lessons.length;
+        const remaining = total - done;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const secNames = (g.cls.sections || [])
+          .filter(s => !sectionId || s.id === sectionId)
+          .map(s => s.name)
+          .filter(Boolean);
+        const secTxt = secNames.length ? ` • ${secNames.join('، ')}` : '';
+        const title = isTeacher
+          ? `${escapeHtml(g.sub.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`
+          : `${escapeHtml(g.teacher.name)} <span style="color:var(--text-muted);font-weight:600;">• ${escapeHtml(g.sub.name)} • ${escapeHtml(g.cls.name)}${escapeHtml(secTxt)}</span>`;
+        const lessonsHtml = g.lessons.map(lp => buildLessonRowHtml(lp, isLessonDoneBy(lp, g.teacher.id), isTeacher)).join('');
+        return `
+          <div class="pg-group">
+            <div class="pg-group-head">
+              <div class="pg-group-title">${title}</div>
+              <div class="pg-pct">${pct}%</div>
+            </div>
+            ${buildProgressBarHtml(pct)}
+            <div class="pg-meta">
+              <span>✅ ${isTeacher ? 'أنجزت' : 'أنجز'}: ${done} درس</span>
+              <span>⏳ بقي: ${remaining}</span>
+              <span>📚 المجموع: ${total} درس</span>
+              ${!isTeacher ? `<span>👨‍🏫 ${escapeHtml(g.teacher.name)}</span>` : ''}
+            </div>
+            ${isTeacher
+              ? `<div class="pg-lessons">${lessonsHtml}</div>`
+              : `<details class="pg-details"><summary>عرض الدروس (${total})</summary><div class="pg-lessons">${lessonsHtml}</div></details>`}
+          </div>
+        `;
+      }).join('');
+
+      const emptyHtml = `<div class="empty-state">${isTeacher
+        ? 'لا توجد دروس بعد لهذه المواد. يضيف المسؤول وحدات ودروس المادة من صفحة المواد الدراسية (زر الوحدات والدروس)، أو تُضاف الدروس في الخطة الدراسية، ثم عد هنا لوضع علامة الإنجاز.'
+        : 'لا توجد دروس مطابقة للتصفية الحالية. أضف وحدات ودروس المادة من صفحة المواد الدراسية، وتأكد من وجود حسابات مدرسين.'}</div>`;
+
+      container.innerHTML = `
+        <div class="stats-grid">${statCards.join('')}</div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${isTeacher ? 'دروسي ونسبة الإنجاز' : 'إنجاز الدروس حسب المدرس والمادة'} (${groups.length})</div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="navigate('study-plan')">الخطة الدراسية</button>
+            </div>
+          </div>
+          ${filtersHtml}
+          <div>${groups.length ? groupHtml : emptyHtml}</div>
+        </div>
+      `;
+    }
+
+    function parseCurriculumMatrix(matrix) {
+      const rows = [];
+      let curUnitNo = '';
+      let curUnitName = '';
+      (Array.isArray(matrix) ? matrix : []).forEach(rawRow => {
+        let cells = (Array.isArray(rawRow) ? rawRow : []).map(c => String(c === undefined || c === null ? '' : c).replace(/[\u200e\u200f]/g, '').trim());
+        while (cells.length < 6) cells.push('');
+        if (cells.length > 6 && cells[0] === '' && cells[cells.length - 1] === '') cells = cells.slice(1, -1);
+        if (cells.length < 6) return;
+        const uNo = cells[0];
+        const uName = cells[1];
+        const lNo = cells[2];
+        const lName = cells[3];
+        const pFrom = cells[4];
+        const pTo = cells[5];
+        if (/رقم الوحدة|اسم الدرس/.test(uNo) || /اسم الدرس/.test(lName)) return;
+        if (!lName) return;
+        if (uNo) curUnitNo = uNo;
+        if (uName) curUnitName = uName;
+        rows.push({ unitNo: curUnitNo, unitName: curUnitName, lessonNo: lNo, lessonName: lName, pageFrom: pFrom, pageTo: pTo });
+      });
+      return rows;
+    }
+
+    function parseCurriculumRows(text) {
+      const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const matrix = lines.map(line => {
+        if (line.includes('\t')) return line.split('\t');
+        if (line.includes('|')) return line.split('|');
+        return line.split(',');
+      });
+      return parseCurriculumMatrix(matrix);
+    }
+
+    async function saveCurriculumTeachers(subjectId) {
+      if (currentUser?.role === 'teacher') return;
+      const sub = getSubjectById(subjectId);
+      if (!sub) return;
+      const teacherIds = Array.from(document.querySelectorAll('input[name="curr-teachers"]:checked')).map(el => el.value).filter(Boolean);
+      try {
+        await updateDoc(doc(db, 'subjects', subjectId), { teacherIds });
+        sub.teacherIds = teacherIds;
+        showToast(teacherIds.length ? 'تم ربط المادة بالمدرس' : 'تم إلغاء ربط المادة بالمدرسين');
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+        refreshCurriculumModal(subjectId);
+      }
+    }
+
+    function buildCurriculumModalBodyHtml(sub) {
+      const list = Array.isArray(sub.curriculum) ? sub.curriculum : [];
+      const doneMap = (sub.lessonDone && typeof sub.lessonDone === 'object') ? sub.lessonDone : {};
+      const last = list[list.length - 1];
+      const defUnitNo = last ? escapeHtml(last.unitNo || '') : '';
+      const defUnitName = last ? escapeHtml(last.unitName || '') : '';
+      const rowsHtml = list.map((l, idx) => {
+        const prev = list[idx - 1];
+        const unitTitle = `الوحدة ${l.unitNo || ''}${l.unitName ? ': ' + l.unitName : ''}`.trim();
+        const unitHead = (!prev || prev.unitNo !== l.unitNo || prev.unitName !== l.unitName)
+          ? `<tr style="background:#f1f5f9;"><td colspan="4" style="font-weight:800;">${escapeHtml(unitTitle)}</td></tr>`
+          : '';
+        return `${unitHead}
+          <tr>
+            <td style="width:80px;">${escapeHtml(l.lessonNo || '')}</td>
+            <td>${escapeHtml(l.lessonName)}</td>
+            <td style="width:110px;"><span dir="ltr">${escapeHtml(l.pageFrom || '')}${l.pageTo ? ' – ' + escapeHtml(l.pageTo) : ''}</span></td>
+            <td style="width:110px;"><button class="btn btn-sm btn-soft-danger" onclick="deleteCurriculumLesson('${sub.id}','${l.id}')">حذف</button></td>
+          </tr>`;
+      }).join('');
+      return `
+        <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem;">
+          ${escapeHtml(getClassName(sub.classId))} • عدد الدروس: ${list.length}
+        </div>
+        <div style="border:1px solid var(--border);border-radius:10px;padding:0.75rem;margin-bottom:0.75rem;background:var(--surface);">
+          <div style="font-weight:800;font-size:0.9rem;margin-bottom:0.5rem;">المدرس المرتبط بهذه المادة</div>
+          ${buildTeacherCheckboxListHtml(sub.teacherIds, 'curr-teachers', `saveCurriculumTeachers('${sub.id}')`)}
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.35rem;">تظهر المادة ومتابعة إنجازها لهؤلاء المدرسين فقط في صفحة إنجاز الدروس.</div>
+        </div>
+        <div style="border:1px solid var(--border);border-radius:10px;padding:0.75rem;margin-bottom:0.75rem;background:var(--surface);">
+          <div style="font-weight:800;font-size:0.9rem;margin-bottom:0.5rem;">استيراد ملف Excel</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">
+            اختر ملف .xlsx أو .xls أو .csv يحتوي أعمدة: رقم الوحدة، اسم الوحدة، رقم الدرس، اسم الدرس، من صفحة، إلى صفحة. تُقرأ كل أوراق الملف.
+          </div>
+          <input type="file" id="curr-file" class="form-control" accept=".xlsx,.xls,.csv" style="margin-top:0.5rem;" onchange="importCurriculumFile('${sub.id}', this)" />
+        </div>
+        <div style="border:1px solid var(--border);border-radius:10px;padding:0.75rem;margin-bottom:0.75rem;background:var(--surface);">
+          <div style="font-weight:800;font-size:0.9rem;margin-bottom:0.5rem;">إضافة درس يدويًا</div>
+          <div class="grid-2" style="gap:0.5rem;">
+            <div class="form-group" style="margin:0;"><label class="form-label">رقم الوحدة</label><input id="curr-unit-no" class="form-control" value="${defUnitNo}" /></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">اسم الوحدة</label><input id="curr-unit-name" class="form-control" value="${defUnitName}" /></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">رقم الدرس</label><input id="curr-lesson-no" class="form-control" /></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">اسم الدرس *</label><input id="curr-lesson-name" class="form-control" /></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">من صفحة</label><input id="curr-page-from" class="form-control" /></div>
+            <div class="form-group" style="margin:0;"><label class="form-label">إلى صفحة</label><input id="curr-page-to" class="form-control" /></div>
+          </div>
+          <button class="btn btn-primary btn-sm" style="margin-top:0.5rem;" onclick="addCurriculumLesson('${sub.id}')">+ إضافة الدرس</button>
+        </div>
+        <details style="border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.75rem;background:var(--surface);">
+          <summary style="cursor:pointer;font-weight:800;font-size:0.9rem;">أو استيراد بالنسخ واللصق</summary>
+          <div style="margin-top:0.6rem;font-size:0.8rem;color:var(--text-muted);">
+            انسخ صفوف الجدول من ملف Excel (رقم الوحدة، اسم الوحدة، رقم الدرس، اسم الدرس، من صفحة، إلى صفحة) والصقها هنا ثم اضغط استيراد.
+          </div>
+          <textarea id="curr-paste" class="form-control" rows="5" style="margin-top:0.5rem;" placeholder="الصق الصفوف هنا..."></textarea>
+          <button class="btn btn-primary btn-sm" style="margin-top:0.5rem;" onclick="importCurriculumFromExcel('${sub.id}')">استيراد من Excel</button>
+        </details>
+        ${list.length ? `
+          <div class="table-responsive" style="max-height:340px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم الدرس</th>
+                  <th>اسم الدرس</th>
+                  <th>الصفحات</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <button class="btn btn-sm btn-soft-danger" style="margin-top:0.6rem;" onclick="clearCurriculum('${sub.id}')">حذف جميع الدروس</button>
+        ` : '<div class="empty-state">لا توجد دروس بعد لهذه المادة. أضف الدروس يدويًا أو استوردها من Excel.</div>'}
+      `;
+    }
+
+    function openCurriculumModal(subjectId) {
+      if (currentUser?.role === 'teacher') return;
+      const sub = getSubjectById(subjectId);
+      if (!sub) return;
+      openModal(
+        `وحدات ودروس مادة: ${sub.name}`,
+        `<div id="curr-modal-content">${buildCurriculumModalBodyHtml(sub)}</div>`,
+        `<button class="btn btn-outline" onclick="closeModal()">إغلاق</button>`,
+        true
+      );
+      setTimeout(() => document.getElementById('curr-lesson-name')?.focus(), 50);
+    }
+
+    function refreshCurriculumModal(subjectId) {
+      const sub = getSubjectById(subjectId);
+      const el = document.getElementById('curr-modal-content');
+      if (sub && el) el.innerHTML = buildCurriculumModalBodyHtml(sub);
+    }
+
+    async function saveCurriculumList(subjectId, newList, extraUpdates = {}) {
+      const sub = getSubjectById(subjectId);
+      if (!sub) return false;
+      try {
+        await updateDoc(doc(db, 'subjects', subjectId), { curriculum: newList, ...extraUpdates });
+        sub.curriculum = newList;
+        if (extraUpdates.lessonDone) sub.lessonDone = {};
+        return true;
+      } catch (err) {
+        showToast(mapFirebaseAuthError(err), 'error');
+        return false;
+      }
+    }
+
+    async function addCurriculumLesson(subjectId) {
+      const sub = getSubjectById(subjectId);
+      if (!sub) return;
+      const val = id => (document.getElementById(id)?.value || '').trim();
+      const lessonName = val('curr-lesson-name');
+      if (!lessonName) {
+        showToast('اكتب اسم الدرس', 'warning');
+        document.getElementById('curr-lesson-name')?.focus();
+        return;
+      }
+      const lesson = {
+        id: uid('lsn'),
+        unitNo: val('curr-unit-no'),
+        unitName: val('curr-unit-name'),
+        lessonNo: val('curr-lesson-no'),
+        lessonName,
+        pageFrom: val('curr-page-from'),
+        pageTo: val('curr-page-to')
+      };
+      const list = Array.isArray(sub.curriculum) ? sub.curriculum.slice() : [];
+      list.push(lesson);
+      if (await saveCurriculumList(subjectId, list)) {
+        showToast('تمت إضافة الدرس');
+        refreshCurriculumModal(subjectId);
+        setTimeout(() => document.getElementById('curr-lesson-name')?.focus(), 40);
+      }
+    }
+
+    async function importCurriculumRows(subjectId, parsed) {
+      const sub = getSubjectById(subjectId);
+      if (!sub) return;
+      if (!parsed.length) {
+        showToast('لم يُعثر على صفوف دروس صالحة. تأكد من 6 أعمدة: رقم الوحدة، اسم الوحدة، رقم الدرس، اسم الدرس، من صفحة، إلى صفحة', 'warning');
+        return;
+      }
+      const list = Array.isArray(sub.curriculum) ? sub.curriculum.slice() : [];
+      const existingKeys = new Set(list.map(l => `${l.unitNo}|${l.lessonNo}|${l.lessonName}`));
+      let added = 0;
+      parsed.forEach(r => {
+        const key = `${r.unitNo}|${r.lessonNo}|${r.lessonName}`;
+        if (existingKeys.has(key)) return;
+        existingKeys.add(key);
+        list.push({ id: uid('lsn'), ...r });
+        added++;
+      });
+      if (!added) {
+        showToast('كل الدروس موجودة مسبقًا', 'warning');
+        return;
+      }
+      if (await saveCurriculumList(subjectId, list)) {
+        showToast(`تم استيراد ${added} درسًا`);
+        refreshCurriculumModal(subjectId);
+      }
+    }
+
+    async function importCurriculumFromExcel(subjectId) {
+      const text = document.getElementById('curr-paste')?.value || '';
+      await importCurriculumRows(subjectId, parseCurriculumRows(text));
+    }
+
+    async function importCurriculumFile(subjectId, input) {
+      const sub = getSubjectById(subjectId);
+      const file = input?.files?.[0];
+      if (!sub || !file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('تعذر تحميل قارئ Excel. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.', 'error');
+        if (input) input.value = '';
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        let parsed = [];
+        (wb.SheetNames || []).forEach(name => {
+          const ws = wb.Sheets[name];
+          if (!ws) return;
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+          parsed = parsed.concat(parseCurriculumMatrix(aoa));
+        });
+        if (!parsed.length) {
+          showToast('لم يُعثر على دروس في الملف. تأكد من 6 أعمدة: رقم الوحدة، اسم الوحدة، رقم الدرس، اسم الدرس، من صفحة، إلى صفحة', 'warning');
+        } else {
+          await importCurriculumRows(subjectId, parsed);
+        }
+      } catch (err) {
+        showToast('تعذر قراءة الملف: ' + (err?.message || 'خطأ غير معروف'), 'error');
+      } finally {
+        if (input) input.value = '';
+      }
+    }
+
+    async function deleteCurriculumLesson(subjectId, lessonId) {
+      const sub = getSubjectById(subjectId);
+      if (!sub || !Array.isArray(sub.curriculum)) return;
+      if (!confirm('هل تريد حذف هذا الدرس من المنهاج؟')) return;
+      const list = sub.curriculum.filter(l => l.id !== lessonId);
+      const ok = await saveCurriculumList(subjectId, list, { ['lessonDone.' + lessonId]: deleteField() });
+      if (ok) {
+        if (sub.lessonDone) delete sub.lessonDone[lessonId];
+        showToast('تم حذف الدرس', 'warning');
+        refreshCurriculumModal(subjectId);
+      }
+    }
+
+    async function clearCurriculum(subjectId) {
+      const sub = getSubjectById(subjectId);
+      if (!sub || !Array.isArray(sub.curriculum) || !sub.curriculum.length) return;
+      if (!confirm('هل تريد حذف جميع دروس هذه المادة؟ سيتم مسح علامات الإنجاز المرتبطة بها.')) return;
+      const ok = await saveCurriculumList(subjectId, [], { lessonDone: {} });
+      if (ok) {
+        showToast('تم حذف جميع الدروس', 'warning');
+        refreshCurriculumModal(subjectId);
+      }
     }
 
     const SCHEDULE_DAYS = [
@@ -11009,6 +11791,15 @@
       openAttendanceForSchedule,
       updateStudyPlanStatus,
       deleteStudyPlan,
+      toggleLessonDone,
+      toggleCurriculumLessonDone,
+      openCurriculumModal,
+      saveCurriculumTeachers,
+      addCurriculumLesson,
+      importCurriculumFromExcel,
+      importCurriculumFile,
+      deleteCurriculumLesson,
+      clearCurriculum,
       onStudyPlanClassChange,
       saveStudyPlan,
       exportStudentsCSV,
@@ -11019,6 +11810,7 @@
       deleteStudent,
       onStudentModalClassChange,
       toggleAllSubjectsModal,
+      onSubjectSelectChange,
       recalcModalFee,
       saveStudent,
       onAttFilterChange,
